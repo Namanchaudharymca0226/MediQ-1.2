@@ -1,12 +1,13 @@
 /* =========================================================
    MediQ — Advanced Next-Gen Hospital Queue & Clinical OS
-   Theme: Cyber-Clinical Dark (Default) & Clean Light Mode
+   Theme: Clean Healthcare Light Mode
    Fonts: Outfit (Display) + Plus Jakarta Sans (UI) + JetBrains Mono (Tokens & Metrics)
    ========================================================= */
 
 @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
 
 :root {
+  color-scheme: light;
   --color-58-186-176-0-18: rgba(58, 186, 176, 0.18);
   --color-230-247-245-0-12: rgba(230, 247, 245, 0.12);
   --color-58-186-176-0-28: rgba(58, 186, 176, 0.28);
@@ -159,67 +160,6 @@
 
   --teal: var(--color-primary);
   --teal-dark: var(--palette-176b66);
-  --teal-mid: var(--palette-3abab0);
-  --teal-light: var(--color-58-186-176-0-18);
-  --teal-soft: var(--color-230-247-245-0-12);
-  --teal-glow: var(--color-58-186-176-0-28);
-  --cyan: var(--palette-a8e8e4);
-  --cyan-dark: var(--palette-3abab0);
-  --cyan-light: var(--color-168-232-228-0-18);
-  --cyan-glow: var(--color-168-232-228-0-25);
-  --indigo: var(--palette-b7c7ff);
-  --indigo-dark: var(--palette-8096da);
-  --indigo-light: var(--color-183-199-255-0-18);
-  --sage: var(--palette-8fe0c0);
-  --sage-light: var(--color-143-224-192-0-16);
-  --amber: var(--color-accent);
-  --amber-dark: var(--palette-b85b0b);
-  --amber-light: var(--color-230-126-34-0-18);
-  --amber-glow: var(--color-230-126-34-0-28);
-  --danger: var(--palette-ff7b83);
-  --danger-light: var(--color-255-123-131-0-16);
-  --danger-dark: var(--palette-e75d68);
-  --success: var(--palette-73d6a8);
-  --success-light: var(--color-115-214-168-0-16);
-  --success-dark: var(--palette-3aae78);
-
-  --paper: var(--color-navy);
-  --paper-subtle: var(--palette-104b78);
-  --panel: var(--color-255-255-255-0-1);
-  --panel-solid: var(--palette-104b78);
-  --panel-elevated: var(--palette-155783);
-  --panel-glass: var(--color-10-61-107-0-9);
-  --ink: var(--color-white);
-  --ink-70: var(--color-255-255-255-0-78);
-  --slate: var(--palette-d7e7f1);
-  --slate-light: var(--palette-b4cedf);
-  --line: var(--color-255-255-255-0-15);
-  --line-dark: var(--color-255-255-255-0-24);
-  --border-glow: var(--color-58-186-176-0-45);
-
-  /* Typography */
-  --font:        'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-display:'Outfit', 'Plus Jakarta Sans', sans-serif;
-  --font-mono:   'JetBrains Mono', 'IBM Plex Mono', monospace;
-
-  /* Radii */
-  --r-s: 8px;
-  --r-m: 14px;
-  --r-l: 22px;
-  --r-full: 9999px;
-
-  /* Shadows & Glows */
-  --shadow-sm: 0 2px 8px var(--color-0-24-48-0-2);
-  --shadow-md: 0 8px 24px -4px var(--color-0-24-48-0-28);
-  --shadow-lg: 0 16px 40px -8px var(--color-0-24-48-0-36);
-  --shadow-card: 0 4px 20px -2px var(--color-0-24-48-0-3), inset 0 1px 0 var(--color-255-255-255-0-08);
-  --shadow-glow: 0 0 25px var(--color-58-186-176-0-2);
-  --shadow-glow-cyan: 0 0 25px var(--color-168-232-228-0-2);
-}
-
-[data-theme="light"] {
-  --teal: var(--color-primary);
-  --teal-dark: var(--palette-176b66);
   --teal-mid: var(--palette-258f88);
   --teal-light: var(--color-58-186-176-0-14);
   --teal-soft: var(--color-230-247-245-0-82);
@@ -227,6 +167,7 @@
   --cyan: var(--palette-258f88);
   --cyan-dark: var(--palette-0a6d68);
   --cyan-light: var(--color-58-186-176-0-12);
+  --cyan-glow: var(--color-168-232-228-0-25);
   --indigo: var(--palette-3e65a0);
   --indigo-dark: var(--palette-294d83);
   --indigo-light: var(--color-62-101-160-0-12);
@@ -235,12 +176,14 @@
   --amber: var(--color-accent);
   --amber-dark: var(--palette-b85b0b);
   --amber-light: var(--color-230-126-34-0-12);
+  --amber-glow: var(--color-230-126-34-0-28);
   --danger: var(--palette-b42332);
   --danger-light: var(--color-180-35-50-0-1);
   --danger-dark: var(--palette-8e1725);
   --success: var(--palette-18764a);
   --success-light: var(--color-24-118-74-0-1);
   --success-dark: var(--palette-0f5d38);
+
   --paper: var(--color-white);
   --paper-subtle: var(--color-mint);
   --panel: var(--color-255-255-255-0-96);
@@ -254,10 +197,25 @@
   --line: var(--color-10-61-107-0-14);
   --line-dark: var(--color-10-61-107-0-24);
   --border-glow: var(--color-58-186-176-0-32);
+
+  /* Typography */
+  --font:        'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-display:'Outfit', 'Plus Jakarta Sans', sans-serif;
+  --font-mono:   'JetBrains Mono', 'IBM Plex Mono', monospace;
+
+  /* Radii */
+  --r-s: 8px;
+  --r-m: 14px;
+  --r-l: 22px;
+  --r-full: 9999px;
+
+  /* Shadows & Glows */
   --shadow-sm: 0 2px 8px var(--color-10-61-107-0-08);
   --shadow-md: 0 8px 24px -4px var(--color-10-61-107-0-12);
   --shadow-lg: 0 16px 40px -8px var(--color-10-61-107-0-16);
   --shadow-card: 0 4px 20px -2px var(--color-10-61-107-0-1), inset 0 1px 0 var(--color-255-255-255-0-8);
+  --shadow-glow: 0 0 25px var(--color-58-186-176-0-2);
+  --shadow-glow-cyan: 0 0 25px var(--color-168-232-228-0-2);
 }
 
 /* ===== Reset & Base ===== */
@@ -536,24 +494,6 @@ p { margin: 0 0 1em; color: var(--slate); max-width: 64ch; line-height: 1.65; }
   flex-shrink: 0;
 }
 
-/* Theme Toggle Button */
-.theme-toggle-btn {
-  background: var(--panel-elevated);
-  border: 1px solid var(--line);
-  color: var(--ink);
-  width: 38px; height: 38px;
-  border-radius: var(--r-s);
-  display: flex; align-items: center; justify-content: center;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-.theme-toggle-btn:hover {
-  border-color: var(--teal);
-  color: var(--teal);
-  box-shadow: 0 0 12px var(--teal-glow);
-}
-.theme-toggle-btn svg { width: 18px; height: 18px; }
-
 .nav-icon-btn {
   width: 38px; height: 38px;
   border-radius: var(--r-s);
@@ -737,16 +677,11 @@ body.login-page.doctor-login [data-role-panel="doctor"] { display: block !import
   color: var(--palette-fff);
 }
 .hero h1 span {
-  background: linear-gradient(135deg, var(--teal) 0%, var(--cyan) 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-.hero .lead { color: var(--palette-d7e7f1); }
-[data-theme="light"] .hero h1 span {
   background: linear-gradient(135deg, var(--teal-dark), var(--teal-dark));
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
+.hero .lead { color: var(--palette-d7e7f1); }
 .lead {
   font-size: 1.12rem;
   color: var(--slate);
@@ -1248,6 +1183,150 @@ footer {
 .link-teal { color: var(--teal); font-weight: 600; }
 .link-teal:hover { text-decoration: underline; color: var(--cyan); }
 .auth-switch { margin-top: 24px; text-align: center; font-size: 0.88rem; color: var(--slate); }
+
+/* Unified patient and doctor sign-in */
+.login-layout {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 36px 20px 56px;
+}
+.login-logo { margin-bottom: 24px; }
+.login-card {
+  width: min(100%, 456px);
+  padding: clamp(26px, 5vw, 40px);
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  background: var(--panel-solid);
+  box-shadow: var(--shadow-card);
+}
+.login-card-mark {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 18px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, var(--color-primary), var(--color-navy));
+  color: var(--color-white);
+  font-size: 1.65rem;
+  font-weight: 700;
+}
+.login-eyebrow {
+  margin-bottom: 6px;
+  color: var(--teal-dark);
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.login-card h1 {
+  margin-bottom: 6px;
+  color: var(--color-navy);
+  font-size: clamp(1.7rem, 5vw, 2rem);
+}
+.login-intro {
+  margin-bottom: 28px;
+  color: var(--slate);
+  font-size: 0.92rem;
+}
+.login-card .field { margin-bottom: 18px; }
+.password-input-wrap { position: relative; }
+.password-input-wrap input { padding-right: 52px; }
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--slate);
+  cursor: pointer;
+}
+.password-toggle:hover { color: var(--teal-dark); background: var(--teal-light); }
+.password-toggle svg { width: 19px; height: 19px; }
+.password-toggle .eye-off-icon,
+.password-toggle.is-visible .eye-icon { display: none; }
+.password-toggle.is-visible .eye-off-icon { display: block; }
+.login-options {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 0 20px;
+  font-size: 0.86rem;
+}
+.login-message {
+  margin: 0 0 16px;
+  padding: 11px 13px;
+  border: 1px solid var(--danger);
+  border-radius: var(--r-s);
+  background: var(--danger-light);
+  color: var(--danger-dark);
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+.login-message.success {
+  border-color: var(--success);
+  background: var(--success-light);
+  color: var(--success-dark);
+}
+.login-card [hidden] { display: none !important; }
+.login-submit { min-height: 48px; }
+.login-submit:disabled,
+.btn-google:disabled { cursor: wait; opacity: 0.7; }
+.login-divider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 22px 0;
+  color: var(--slate-light);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+.login-divider::before,
+.login-divider::after {
+  height: 1px;
+  flex: 1;
+  background: var(--line);
+  content: "";
+}
+.btn-google {
+  min-height: 48px;
+  gap: 10px;
+  border: 1px solid var(--line-dark);
+  background: var(--color-white);
+  color: var(--color-navy);
+  font-weight: 700;
+}
+.btn-google:hover {
+  border-color: var(--teal-dark);
+  background: var(--color-mint);
+}
+.btn-google svg { width: 19px; height: 19px; flex: 0 0 auto; }
+.login-account-prompt {
+  margin: 22px 0 0;
+  color: var(--slate);
+  font-size: 0.86rem;
+  text-align: center;
+}
+.link-button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--teal-dark);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.link-button:hover { text-decoration: underline; }
 
 /* Alerts */
 .alert {

@@ -16,7 +16,7 @@ MediQ/
 │   ├── my-token.html             # Live OPD Queue & Token Tracker
 │   ├── settings.html             # Account Preferences & Notification Settings
 │   ├── forgot-password.html      # Account Recovery
-│   ├── styles.css                # Global Design System (Dark/Light Clinical Theme)
+│   ├── styles.css                # Global Healthcare Light Theme
 │   └── script.js                 # Frontend Controller & Real-Time API Client
 │
 ├── backend/                      # Complete Backend Server & Internal Database

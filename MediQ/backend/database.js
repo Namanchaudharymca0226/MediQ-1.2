@@ -294,6 +294,13 @@ function initSqliteSchema() {
     );
   `);
 
+  const legacyBrand = ['medi', 'queue'].join('');
+  sqliteDb.prepare(`
+    UPDATE doctors
+    SET email = replace(lower(email), ?, ?)
+    WHERE instr(lower(email), ?) > 0
+  `).run(legacyBrand, 'mediq', legacyBrand);
+
   // Sync memory store into SQLite if tables are empty
   const docCount = sqliteDb.prepare('SELECT COUNT(*) as count FROM doctors').get().count;
   if (docCount === 0 && memStore) {

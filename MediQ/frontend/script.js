@@ -2,7 +2,7 @@
    MediQ — Advanced Healthcare Operating System
    100% Client-Side JavaScript Architecture (Zero Python/Backend Dependency)
    Storage Model:
-     localStorage   → mq_users, mq_doctors, mq_tokens, mq_theme, mq_active_doc
+     localStorage   → mq_users, mq_doctors, mq_tokens, mq_active_doc
      sessionStorage → mq_session (current authenticated user/doctor)
    ========================================================= */
 
@@ -366,40 +366,6 @@ function mqStartQueuePolling() {
   }, 4000);
 }
 
-/* ── Theme Management ─────────────────────────────────────── */
-function mqInitTheme() {
-  const savedTheme = localStorage.getItem('mq_theme') || 'dark';
-  document.documentElement.setAttribute('data-theme', savedTheme);
-  mqUpdateThemeIcons(savedTheme);
-
-  document.querySelectorAll('#theme-toggle, .theme-toggle-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const current = document.documentElement.getAttribute('data-theme') || 'dark';
-      const next = current === 'dark' ? 'light' : 'dark';
-      document.documentElement.setAttribute('data-theme', next);
-      localStorage.setItem('mq_theme', next);
-      mqUpdateThemeIcons(next);
-      mqShowToast(`Switched to ${next === 'dark' ? 'Cyber-Clinical Dark' : 'Clinical Light'} theme`);
-    });
-  });
-}
-
-function mqUpdateThemeIcons(theme) {
-  document.querySelectorAll('.theme-toggle-btn').forEach(btn => {
-    const sun = btn.querySelector('.sun-icon');
-    const moon = btn.querySelector('.moon-icon');
-    if (sun && moon) {
-      if (theme === 'dark') {
-        sun.style.display = 'block';
-        moon.style.display = 'none';
-      } else {
-        sun.style.display = 'none';
-        moon.style.display = 'block';
-      }
-    }
-  });
-}
-
 /* ── Initial Data Seeding ─────────────────────────────────── */
 function mqSeedData() {
   // 1. Seed doctors
@@ -670,33 +636,20 @@ function mqRenderNav() {
     </a>
   `;
 
-  const currentTheme = localStorage.getItem('mq_theme') || 'dark';
-  const themeBtnHtml = `
-    <button type="button" class="theme-toggle-btn" id="theme-toggle" aria-label="Toggle theme" title="Toggle Dark/Light Mode">
-      <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="${currentTheme === 'dark' ? 'display:block;' : 'display:none;'}"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-      <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="${currentTheme === 'light' ? 'display:block;' : 'display:none;'}"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-    </button>
-  `;
-
   if (session && session.name && !isAuthPage) {
     navCta.innerHTML = `
       <button class="btn btn-ghost btn-sm" id="nav-logout-btn" type="button">Logout</button>
       ${settingsHtml}
-      ${themeBtnHtml}
     `;
 
     document.getElementById('nav-logout-btn')?.addEventListener('click', function(e) {
       e.preventDefault();
       mqClearSession();
-      window.location.href = 'index.html';
+      window.location.href = 'login.html';
     });
   } else {
-    navCta.innerHTML = `
-      ${themeBtnHtml}
-    `;
+    navCta.innerHTML = '';
   }
-
-  mqInitTheme();
 }
 
 /* ── Mobile Nav & Link Active State ───────────────────────── */
@@ -890,7 +843,7 @@ function mqInitDoctorDashboard() {
   document.getElementById('doctor-logout-btn')?.addEventListener('click', () => {
     mqClearSession();
     mqShowToast('Logged out of Doctor Station');
-    setTimeout(() => { window.location.href = 'index.html'; }, 500);
+    setTimeout(() => { window.location.href = 'login.html'; }, 500);
   });
 
   // Emergency Walk-in Form handler
@@ -1416,6 +1369,7 @@ function mqInitDoctorDashboard() {
    PATIENT REGISTRATION & AUTHENTICATION
    ═══════════════════════════════════════════════════════════ */
 function mqInitRegister() {
+  if (!/register\.html$/i.test(location.pathname)) return;
   const patientForm = document.querySelector('form[data-role-panel="patient"]') || document.getElementById('patient-reg-form');
   const doctorForm  = document.querySelector('form[data-role-panel="doctor"]')  || document.getElementById('doctor-reg-form');
   if(!patientForm && !doctorForm) return;
@@ -1593,6 +1547,7 @@ function mqInitRegister() {
 
 /* ── Login Logic (Doctor & Patient Routes) ─────────────────── */
 function mqInitLogin() {
+  if (!/login\.html$/i.test(location.pathname)) return;
   const patientForm = document.querySelector('form[data-role-panel="patient"]') || document.getElementById('patient-login-form');
   const doctorForm  = document.querySelector('form[data-role-panel="doctor"]')  || document.getElementById('doctor-login-form');
   if(!patientForm && !doctorForm) return;
@@ -1785,54 +1740,6 @@ function mqInitHome() {
       tick++;
       boardRow.textContent = demos[tick % demos.length];
     }, 3200);
-  }
-
-  // Role-Aware Hero Section Actions (Privacy & Role Relevance)
-  const heroActions = document.querySelector('.hero-actions');
-  if(heroActions) {
-    const session = mqGetSession();
-    if(session && session.role === 'doctor') {
-      heroActions.innerHTML = `
-        <a href="doctor-dashboard.html" class="btn btn-primary btn-lg">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
-          Doctor Clinical Station
-        </a>
-        <a href="my-token.html" class="btn btn-outline-white btn-lg">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-          Live OPD Queue
-        </a>
-      `;
-    } else if(session && session.role === 'patient') {
-      heroActions.innerHTML = `
-        <a href="book-appointment.html" class="btn btn-hero-cta btn-lg">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-          Book Appointment
-        </a>
-        <a href="my-token.html" class="btn btn-outline-white btn-lg">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-          Track My Token
-        </a>
-        <a href="dashboard.html" class="btn btn-cyan btn-lg">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-          Patient Dashboard
-        </a>
-      `;
-    } else {
-      heroActions.innerHTML = `
-        <a href="book-appointment.html" class="btn btn-hero-cta btn-lg">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-          Book Appointment
-        </a>
-        <a href="my-token.html" class="btn btn-outline-white btn-lg">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-          Track My Token
-        </a>
-        <a href="login.html?role=doctor" class="btn btn-outline-white btn-lg">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
-          Doctor Login
-        </a>
-      `;
-    }
   }
 
   // Doctor modal on index.html
@@ -2295,7 +2202,7 @@ function mqInitSettings() {
     clearBtn.addEventListener('click', () => {
       mqClearSession();
       mqShowToast('Session cleared.');
-      setTimeout(() => { window.location.href = 'index.html'; }, 500);
+      setTimeout(() => { window.location.href = 'login.html'; }, 500);
     });
   }
 }
@@ -2339,11 +2246,6 @@ window.addEventListener('storage', function(e) {
       mqInitDashboard();
     }
   }
-  if(e.key === 'mq_theme') {
-    const theme = e.newValue || 'dark';
-    document.documentElement.setAttribute('data-theme', theme);
-    mqUpdateThemeIcons(theme);
-  }
 });
 
 /* ═══════════════════════════════════════════════════════════
@@ -2354,7 +2256,6 @@ document.addEventListener('DOMContentLoaded', function() {
   if (!mqRoleGuard()) return;
 
   mqSeedData();
-  mqInitTheme();
   mqInitNav();
   mqInitScrollNavbar();
   mqRenderNav();

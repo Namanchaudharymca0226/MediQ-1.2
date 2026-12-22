@@ -46,7 +46,7 @@
 
   function resolveDestination(role) {
     const params = new URLSearchParams(window.location.search);
-    const route = getRouteKey(params.get('redirect')) || sessionStorage.getItem(REDIRECT_KEY) || '';
+    const route = getRouteKey(params.get('redirect'));
     sessionStorage.removeItem(REDIRECT_KEY);
 
     if (role === 'doctor') {
@@ -68,6 +68,7 @@
   function logout() {
     sessionStorage.removeItem(SESSION_KEY);
     localStorage.removeItem(SESSION_KEY);
+    sessionStorage.removeItem(REDIRECT_KEY);
   }
 
   function guardCurrentPage() {

@@ -1,124 +1,278 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Log in — MediQ</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In — MediQ</title>
+  <meta name="description" content="Sign in to your MediQ patient or doctor account.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
 </head>
-<body class="auth-page">
-
-<header class="navbar">
-  <div class="container nav-inner">
-    <a href="index.html" class="logo">
+<body class="auth-page login-page">
+  <main class="login-layout">
+    <a href="index.html" class="logo login-logo" aria-label="MediQ home">
       <span class="logo-mark">MQ</span>
       MediQ
     </a>
-    <button class="nav-toggle" aria-label="Toggle navigation">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-    </button>
-    <ul class="nav-links">
-      <li><a href="index.html">Home</a></li>
-      <li><a href="book-appointment.html">Book Appointment</a></li>
-      <li><a href="my-token.html">Live Queue</a></li>
-      <li><a href="register.html">Register</a></li>
-    </ul>
-    <div class="nav-cta">
-      <a href="register.html" class="btn btn-outline btn-sm">Register</a>
-      <a href="login.html" class="btn btn-primary btn-sm">Login</a>
-      <a href="settings.html" class="nav-icon-btn" aria-label="Settings" title="Settings">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
-      </a>
-      <button type="button" class="theme-toggle-btn" id="theme-toggle" aria-label="Toggle theme" title="Toggle Dark/Light Mode">
-        <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-        <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none;"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+
+    <section class="login-card" aria-labelledby="login-title">
+      <div class="login-card-mark" aria-hidden="true">+</div>
+      <p class="login-eyebrow">Secure healthcare access</p>
+      <h1 id="login-title">Welcome back</h1>
+      <p class="login-intro">Sign in to book appointments and manage your care.</p>
+
+      <form id="login-form" novalidate>
+        <div class="field" id="name-field" hidden>
+          <label for="patient-name">Full name</label>
+          <input id="patient-name" name="name" type="text" autocomplete="name" placeholder="Your full name">
+        </div>
+
+        <div class="field">
+          <label for="login-email">Email address</label>
+          <input id="login-email" name="email" type="email" autocomplete="username" placeholder="you@example.com" required>
+        </div>
+
+        <div class="field">
+          <label for="login-password">Password</label>
+          <div class="password-input-wrap">
+            <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+            <button type="button" class="password-toggle" id="password-toggle" aria-label="Show password" aria-pressed="false">
+              <svg class="eye-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg class="eye-off-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a14.8 14.8 0 0 1-3.1 3.9M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1 0 1.9-.2 2.8-.5"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="login-options" id="login-options">
+          <a href="forgot-password.html" class="link-teal">Forgot password?</a>
+        </div>
+
+        <p id="auth-message" class="login-message" role="status" aria-live="polite" hidden></p>
+
+        <button type="submit" class="btn btn-primary btn-block login-submit" id="login-submit">Sign In</button>
+      </form>
+
+      <div class="login-divider" aria-hidden="true"><span>OR</span></div>
+
+      <button type="button" class="btn btn-google btn-block" id="google-sign-in">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.6c3.9-3.6 6.1-8.8 6.1-15Z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.8l-6.6-5.1c-1.8 1.2-4.1 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.3A20 20 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.6 27.7a12 12 0 0 1 0-7.4V15H5.8a20 20 0 0 0 0 18l6.8-5.3Z"/><path fill="#EA4335" d="M24 11.9c3 0 5.6 1 7.7 3.1l5.8-5.8C34 5.8 29.5 4 24 4A20 20 0 0 0 5.8 15l6.8 5.3c1.6-4.8 6.1-8.4 11.4-8.4Z"/></svg>
+        Continue with Google
       </button>
-    </div>
-  </div>
-</header>
 
-<div class="auth-shell">
+      <p class="login-account-prompt">
+        <span id="account-prompt">New to MediQ? <button type="button" class="link-button" id="toggle-account-mode">Create an account</button></span>
+        <span id="signin-prompt" hidden>Already have an account? <button type="button" class="link-button" id="toggle-signin-mode">Sign in</button></span>
+      </p>
+    </section>
+  </main>
 
-  <div class="auth-visual">
-    <div>
-      <div class="eyebrow-plain">Welcome back</div>
-      <h2>Pick up right where the queue left off.</h2>
-      <p>Sign in to book new appointments, check your live token position, or manage today's patient list.</p>
-    </div>
-    <div class="board">
-      <div class="board-title"><span>TODAY</span><span>3 DEPARTMENTS</span></div>
-      <div class="board-row">
-        <span class="token-code">C-104</span>
-        <span class="token-meta"><div class="token-dept">Cardiology</div><div class="token-status">In consultation</div></span>
-      </div>
-      <div class="board-row">
-        <span class="token-code">G-231</span>
-        <span class="token-meta"><div class="token-dept">General Medicine</div><div class="token-status waiting">4 waiting</div></span>
-      </div>
-    </div>
-  </div>
+  <script src="auth.js"></script>
+  <script src="script.js"></script>
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+    import {
+      createUserWithEmailAndPassword,
+      getAuth,
+      GoogleAuthProvider,
+      inMemoryPersistence,
+      signInWithEmailAndPassword,
+      signInWithPopup,
+      signOut,
+      setPersistence,
+      updateProfile
+    } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 
-  <div class="auth-form-side">
-    <div class="auth-card">
-      <h1>Log in</h1>
-      <p>Sign in to continue to your MediQ account.</p>
+    // PASTE YOUR FIREBASE CONFIG HERE
+    const firebaseConfig = {
+  apiKey: "AIzaSyDWO2tyKzgNXs-4tk1AWMUlnxrwvI4Gi5k",
+  authDomain: "mediq-65247.firebaseapp.com",
+  projectId: "mediq-65247",
+  storageBucket: "mediq-65247.firebasestorage.app",
+  messagingSenderId: "502032449693",
+  appId: "1:502032449693:web:3b4d5009d8b94121c99474"
+};
 
-      <!-- Patient login -->
-      <form data-role-panel="patient" data-simulate data-redirect="dashboard.html">
-        <div class="alert alert-success">Logged in successfully. Taking you to your dashboard…</div>
-        <div class="alert alert-error">Please fill in both fields correctly.</div>
+    const doctors = [
+      { email: 'rohan@gmail.com', password: 'admin@123', name: 'Dr. Rohan Verma' },
+      { email: 'anjali@gmail.com', password: 'admin@123', name: 'Dr. Anjali Rao' },
+      { email: 'sameer@gmail.com', password: 'admin@123', name: 'Dr. Sameer Khanna' },
+      { email: 'meera@gmail.com', password: 'admin@123', name: 'Dr. Meera Iyer' },
+      { email: 'nisha@gmail.com', password: 'admin@123', name: 'Dr. Nisha Pillai' },
+      { email: 'arjun@gmail.com', password: 'admin@123', name: 'Dr. Arjun Kapoor' }
+    ];
+    const configReady = ['apiKey', 'authDomain', 'projectId', 'appId']
+      .every(key => firebaseConfig[key] && !firebaseConfig[key].startsWith('PASTE_'));
+    const firebaseAuth = configReady ? getAuth(initializeApp(firebaseConfig)) : null;
+    const googleProvider = new GoogleAuthProvider();
+    const form = document.getElementById('login-form');
+    const emailInput = document.getElementById('login-email');
+    const passwordInput = document.getElementById('login-password');
+    const nameInput = document.getElementById('patient-name');
+    const nameField = document.getElementById('name-field');
+    const submitButton = document.getElementById('login-submit');
+    const googleButton = document.getElementById('google-sign-in');
+    const passwordToggle = document.getElementById('password-toggle');
+    const message = document.getElementById('auth-message');
+    const accountPrompt = document.getElementById('account-prompt');
+    const signinPrompt = document.getElementById('signin-prompt');
+    let creatingAccount = false;
 
-        <div class="field">
-          <label for="patient-email">Email address or phone number</label>
-          <input type="text" id="patient-email" name="email" placeholder="you@example.com or 98765 43210" autocomplete="username" required>
-        </div>
-        <div class="field">
-          <label for="patient-password">Password</label>
-          <input type="password" id="patient-password" name="password" placeholder="••••••••" required>
-          <div class="field-error">This field is required.</div>
-        </div>
+    function showMessage(text, type = 'error') {
+      message.textContent = text;
+      message.className = `login-message ${type}`;
+      message.hidden = false;
+    }
 
-        <div class="row-between">
-          <label class="checkbox-row"><input type="checkbox"> Remember me</label>
-          <a href="forgot-password.html" class="link-teal">Forgot password?</a>
-        </div>
+    function setBusy(busy) {
+      submitButton.disabled = busy;
+      googleButton.disabled = busy;
+      submitButton.textContent = busy ? 'Please wait…' : creatingAccount ? 'Create Account' : 'Sign In';
+    }
 
-        <button type="submit" class="btn btn-primary btn-block">Log in as Patient</button>
-      </form>
+    function completeLogin(user, role = 'patient') {
+      if (!window.MediQAuth) {
+        throw new Error('MediQ authentication helpers did not load.');
+      }
+      const email = String(user.email || '').trim().toLowerCase();
+      if (!email) throw new Error('The authenticated account did not provide an email address.');
+      const destination = window.MediQAuth.login({
+        role,
+        name: user.name || user.displayName || email.split('@')[0],
+        email
+      });
+      window.location.assign(destination);
+    }
 
-      <!-- Doctor login -->
-      <form data-role-panel="doctor" data-simulate data-redirect="doctor-dashboard.html" style="display:none;">
-        <div class="alert alert-success">Logged in successfully. Taking you to Doctor Station…</div>
-        <div class="alert alert-error">Please fill in both fields correctly.</div>
+    function firebaseError(error) {
+      const messages = {
+        'auth/invalid-email': 'Enter a valid email address.',
+        'auth/invalid-credential': 'Email or password is incorrect.',
+        'auth/invalid-login-credentials': 'Email or password is incorrect.',
+        'auth/user-not-found': 'No account found. Create a MediQ account to continue.',
+        'auth/wrong-password': 'Email or password is incorrect.',
+        'auth/email-already-in-use': 'This email already has an account. Sign in instead.',
+        'auth/weak-password': 'Choose a password with at least 6 characters.',
+        'auth/popup-closed-by-user': 'Google sign-in was closed before completion.',
+        'auth/popup-blocked': 'Allow pop-ups in your browser to continue with Google.'
+      };
+      if (!messages[error.code]) console.error('Firebase sign-in failed:', error);
+      showMessage(messages[error.code] || 'Unable to sign in right now. Please try again.');
+    }
 
-        <div class="field">
-          <label for="doctor-id">Doctor ID or email</label>
-          <input type="text" id="doctor-id" name="email" placeholder="DR-004, doctor email, or doctor name" required>
-          <div class="field-hint" style="font-size:0.75rem; color:var(--teal);">Demo Login: DR-004 / doctor123 (Dr. Rohan Verma)</div>
-        </div>
-        <div class="field">
-          <label for="doctor-password">Password</label>
-          <input type="password" id="doctor-password" name="password" placeholder="••••••••" required>
-          <div class="field-error">This field is required.</div>
-        </div>
+    function toggleAccountMode(create) {
+      creatingAccount = create;
+      nameField.hidden = !create;
+      nameInput.required = create;
+      passwordInput.autocomplete = create ? 'new-password' : 'current-password';
+      submitButton.textContent = create ? 'Create Account' : 'Sign In';
+      accountPrompt.hidden = create;
+      signinPrompt.hidden = !create;
+      message.hidden = true;
+      if (create) nameInput.focus();
+    }
 
-        <div class="row-between">
-          <label class="checkbox-row"><input type="checkbox"> Remember me</label>
-          <a href="forgot-password.html" class="link-teal">Forgot password?</a>
-        </div>
+    document.getElementById('toggle-account-mode').addEventListener('click', () => toggleAccountMode(true));
+    document.getElementById('toggle-signin-mode').addEventListener('click', () => toggleAccountMode(false));
 
-        <button type="submit" class="btn btn-primary btn-block">Log in to Doctor Station</button>
-      </form>
+    passwordToggle.addEventListener('click', () => {
+      const visible = passwordInput.type === 'password';
+      passwordInput.type = visible ? 'text' : 'password';
+      passwordToggle.classList.toggle('is-visible', visible);
+      passwordToggle.setAttribute('aria-pressed', String(visible));
+      passwordToggle.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
+    });
 
-      <div class="auth-switch">New here? <a href="register.html" class="link-teal">Create an account</a></div>
-    </div>
-  </div>
-</div>
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      message.hidden = true;
+      const email = emailInput.value.trim().toLowerCase();
+      const password = passwordInput.value;
 
-<script src="auth.js"></script>
-<script src="script.js"></script>
+      if (!email || !emailInput.validity.valid) {
+        showMessage('Enter a valid email address.');
+        emailInput.focus();
+        return;
+      }
+      if (!password) {
+        showMessage('Enter your password.');
+        passwordInput.focus();
+        return;
+      }
+
+      const doctor = doctors.find(account => account.email === email);
+      if (doctor) {
+        if (password !== doctor.password) {
+          showMessage('Invalid password for doctor account.');
+          passwordInput.focus();
+          return;
+        }
+        completeLogin({ name: doctor.name, email }, 'doctor');
+        return;
+      }
+
+      if (!firebaseAuth) {
+        showMessage('Patient sign-in is not configured. Add your Firebase project settings in login.html.');
+        return;
+      }
+      if (creatingAccount && password.length < 6) {
+        showMessage('Choose a password with at least 6 characters.');
+        passwordInput.focus();
+        return;
+      }
+      if (creatingAccount && !nameInput.value.trim()) {
+        showMessage('Enter your full name.');
+        nameInput.focus();
+        return;
+      }
+
+      setBusy(true);
+      try {
+        await setPersistence(firebaseAuth, inMemoryPersistence);
+        if (creatingAccount) {
+          const credential = await createUserWithEmailAndPassword(firebaseAuth, email, password);
+          await updateProfile(credential.user, { displayName: nameInput.value.trim() });
+          completeLogin(credential.user);
+        } else {
+          const credential = await signInWithEmailAndPassword(firebaseAuth, email, password);
+          completeLogin(credential.user);
+        }
+      } catch (error) {
+        firebaseError(error);
+      } finally {
+        setBusy(false);
+      }
+    });
+
+    googleButton.addEventListener('click', async () => {
+      message.hidden = true;
+      if (!firebaseAuth) {
+        showMessage('Google sign-in is not configured. Add your Firebase project settings in login.html.');
+        return;
+      }
+      setBusy(true);
+      try {
+        await setPersistence(firebaseAuth, inMemoryPersistence);
+        const credential = await signInWithPopup(firebaseAuth, googleProvider);
+        const email = (credential.user.email || '').toLowerCase();
+        if (!email) {
+          await signOut(firebaseAuth);
+          showMessage('Your Google account did not provide an email address.');
+          return;
+        }
+        if (doctors.some(account => account.email === email)) {
+          await signOut(firebaseAuth);
+          showMessage('Doctor accounts must sign in with their email and password.');
+          return;
+        }
+        completeLogin(credential.user);
+      } catch (error) {
+        firebaseError(error);
+      } finally {
+        setBusy(false);
+      }
+    });
+  </script>
 </body>
 </html>

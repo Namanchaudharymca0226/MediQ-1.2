@@ -1,0 +1,556 @@
+{
+  "doctors": [
+    {
+      "id": "DR-004",
+      "name": "Dr. Rohan Verma",
+      "email": "rohan.verma@mediq.in",
+      "phone": "9811001100",
+      "dept": "General Medicine",
+      "spec": "Internal Medicine & Critical Care",
+      "exp": 8,
+      "license": "MCI-101556",
+      "hours": "08:00 – 14:00",
+      "room": "101",
+      "rating": 4.8,
+      "initials": "RV",
+      "color": "c4",
+      "password": "doctor123",
+      "status": "active"
+    },
+    {
+      "id": "DR-001",
+      "name": "Dr. Anjali Rao",
+      "email": "anjali.rao@mediq.in",
+      "phone": "9811001101",
+      "dept": "Cardiology",
+      "spec": "Interventional Cardiology",
+      "exp": 14,
+      "license": "MCI-204831",
+      "hours": "10:00 – 16:00",
+      "room": "204",
+      "rating": 4.9,
+      "initials": "AR",
+      "color": "c1",
+      "password": "doctor123",
+      "status": "active"
+    },
+    {
+      "id": "DR-002",
+      "name": "Dr. Sameer Khanna",
+      "email": "sameer.khanna@mediq.in",
+      "phone": "9811001102",
+      "dept": "Orthopaedics",
+      "spec": "Joint Replacement & Sports Med",
+      "exp": 11,
+      "license": "MCI-119024",
+      "hours": "09:00 – 13:00",
+      "room": "118",
+      "rating": 4.8,
+      "initials": "SK",
+      "color": "c2",
+      "password": "doctor123",
+      "status": "active"
+    },
+    {
+      "id": "DR-003",
+      "name": "Dr. Meera Iyer",
+      "email": "meera.iyer@mediq.in",
+      "phone": "9811001103",
+      "dept": "Pediatrics",
+      "spec": "Neonatology & Growth Pediatrics",
+      "exp": 9,
+      "license": "MCI-302770",
+      "hours": "11:00 – 17:00",
+      "room": "302",
+      "rating": 5,
+      "initials": "MI",
+      "color": "c3",
+      "password": "doctor123",
+      "status": "active"
+    },
+    {
+      "id": "DR-005",
+      "name": "Dr. Nisha Pillai",
+      "email": "nisha.pillai@mediq.in",
+      "phone": "9811001104",
+      "dept": "Dermatology",
+      "spec": "Clinical & Aesthetic Dermatology",
+      "exp": 8,
+      "license": "MCI-210341",
+      "hours": "12:00 – 18:00",
+      "room": "210",
+      "rating": 4.9,
+      "initials": "NP",
+      "color": "c5",
+      "password": "doctor123",
+      "status": "active"
+    },
+    {
+      "id": "DR-006",
+      "name": "Dr. Arjun Kapoor",
+      "email": "arjun.kapoor@mediq.in",
+      "phone": "9811001105",
+      "dept": "Neurology",
+      "spec": "Epilepsy & Neuro-Therapeutics",
+      "exp": 12,
+      "license": "MCI-305129",
+      "hours": "14:00 – 19:00",
+      "room": "305",
+      "rating": 4.8,
+      "initials": "AK",
+      "color": "c6",
+      "password": "doctor123",
+      "status": "active"
+    },
+    {
+      "id": "DR-007",
+      "name": "Dr. NAMAN CHAUDHARY",
+      "email": "2628mca0226@kiet.edu",
+      "phone": "9760542350",
+      "dept": "General Medicine",
+      "spec": "General Medicine Specialist",
+      "license": "MCI-23456",
+      "password": "admin",
+      "initials": "NC",
+      "room": "107",
+      "exp": 5,
+      "rating": 5,
+      "hours": "09:00 – 17:00",
+      "color": "c1",
+      "status": "active"
+    },
+    {
+      "id": "DR-008",
+      "name": "Dr. Rohan Verma",
+      "email": "you@hospital.com",
+      "phone": "2345678965",
+      "dept": "Cardiology",
+      "spec": "Cardiology Specialist",
+      "license": "MCI-23456",
+      "password": "admin",
+      "initials": "RV",
+      "room": "108",
+      "exp": 5,
+      "rating": 5,
+      "hours": "09:00 – 17:00",
+      "color": "c2",
+      "status": "active"
+    }
+  ],
+  "users": [
+    {
+      "id": 1,
+      "role": "patient",
+      "name": "Aditi Sharma",
+      "email": "aditi@example.com",
+      "phone": "9876543210",
+      "age": "28",
+      "gender": "Female",
+      "password": "password123",
+      "joined": "2026-11-18T18:17:26.975Z"
+    },
+    {
+      "id": 2,
+      "role": "patient",
+      "name": "Aditi Sharma",
+      "email": "you@example.com",
+      "phone": "9876543210",
+      "age": "28",
+      "gender": "Female",
+      "password": "password123",
+      "joined": "2026-11-18T18:17:26.975Z"
+    },
+    {
+      "id": 3,
+      "role": "patient",
+      "name": "Naman",
+      "email": "naman@gmail.comq",
+      "phone": "9760546545",
+      "age": "23",
+      "gender": "Male",
+      "password": "admin@123",
+      "joined": "2026-11-18T18:50:54.097Z"
+    },
+    {
+      "id": 4,
+      "role": "patient",
+      "name": "NAMAN CHAUDHARY",
+      "email": "2628mca0226@kiet.edu",
+      "phone": "9760542350",
+      "age": "23",
+      "gender": "Male",
+      "password": "admin123",
+      "joined": "2026-11-19T05:20:15.585Z"
+    }
+  ],
+  "tokens": [
+    {
+      "code": "G-231",
+      "patientName": "Aditi Sharma",
+      "patientEmail": "aditi@example.com",
+      "patientPhone": "9876543210",
+      "doctor": "Dr. Rohan Verma",
+      "doctorName": "Dr. Rohan Verma",
+      "dept": "General Medicine",
+      "date": "18 Nov 2026",
+      "prefDate": "18 Nov 2026",
+      "status": "In Consultation",
+      "reason": "High fever, sore throat and dry cough for 3 days",
+      "priority": "Normal",
+      "vitals": {
+        "age": "28",
+        "gender": "F",
+        "blood": "O+",
+        "bp": "120/80",
+        "spo2": "99%"
+      },
+      "createdAt": "2026-11-18T17:17:26.975Z"
+    },
+    {
+      "code": "G-232",
+      "patientName": "Vikram Sengupta",
+      "patientEmail": "vikram.s@example.com",
+      "patientPhone": "9811223344",
+      "doctor": "Dr. Rohan Verma",
+      "doctorName": "Dr. Rohan Verma",
+      "dept": "General Medicine",
+      "date": "18 Nov 2026",
+      "prefDate": "18 Nov 2026",
+      "status": "Waiting",
+      "reason": "Severe migraine, nausea & photophobia",
+      "priority": "Urgent",
+      "vitals": {
+        "age": "34",
+        "gender": "M",
+        "blood": "B+",
+        "bp": "135/88",
+        "spo2": "98%"
+      },
+      "createdAt": "2026-11-18T17:37:26.975Z"
+    },
+    {
+      "code": "G-233",
+      "patientName": "Sunita Mehra",
+      "patientEmail": "sunita.m@example.com",
+      "patientPhone": "9822334455",
+      "doctor": "Dr. Rohan Verma",
+      "doctorName": "Dr. Rohan Verma",
+      "dept": "General Medicine",
+      "date": "18 Nov 2026",
+      "prefDate": "18 Nov 2026",
+      "status": "Waiting",
+      "reason": "Diabetes routine 3-month follow-up review",
+      "priority": "Normal",
+      "vitals": {
+        "age": "52",
+        "gender": "F",
+        "blood": "A+",
+        "bp": "128/82",
+        "spo2": "97%"
+      },
+      "createdAt": "2026-11-18T17:47:26.975Z"
+    },
+    {
+      "code": "G-234",
+      "patientName": "Devansh Roy",
+      "patientEmail": "devansh.r@example.com",
+      "patientPhone": "9833445566",
+      "doctor": "Dr. Rohan Verma",
+      "doctorName": "Dr. Rohan Verma",
+      "dept": "General Medicine",
+      "date": "18 Nov 2026",
+      "prefDate": "18 Nov 2026",
+      "status": "Waiting",
+      "reason": "Acute abdominal cramping after food",
+      "priority": "Normal",
+      "vitals": {
+        "age": "24",
+        "gender": "M",
+        "blood": "AB+",
+        "bp": "118/76",
+        "spo2": "99%"
+      },
+      "createdAt": "2026-11-18T17:57:26.975Z"
+    },
+    {
+      "code": "C-104",
+      "patientName": "Rajesh Kulkarni",
+      "patientEmail": "rajesh.k@example.com",
+      "patientPhone": "9844556677",
+      "doctor": "Dr. Anjali Rao",
+      "doctorName": "Dr. Anjali Rao",
+      "dept": "Cardiology",
+      "date": "18 Nov 2026",
+      "prefDate": "18 Nov 2026",
+      "status": "Waiting",
+      "reason": "Mild chest tightness upon climbing stairs",
+      "priority": "Urgent",
+      "vitals": {
+        "age": "61",
+        "gender": "M",
+        "blood": "O+",
+        "bp": "142/90",
+        "spo2": "96%"
+      },
+      "createdAt": "2026-11-18T17:27:26.975Z"
+    },
+    {
+      "code": "O-058",
+      "patientName": "Kavita Nair",
+      "patientEmail": "kavita.n@example.com",
+      "patientPhone": "9855667788",
+      "doctor": "Dr. Sameer Khanna",
+      "doctorName": "Dr. Sameer Khanna",
+      "dept": "Orthopaedics",
+      "date": "18 Nov 2026",
+      "prefDate": "18 Nov 2026",
+      "status": "Waiting",
+      "reason": "Right knee acute twist injury during badminton",
+      "priority": "Normal",
+      "vitals": {
+        "age": "31",
+        "gender": "F",
+        "blood": "B+",
+        "bp": "115/75",
+        "spo2": "99%"
+      },
+      "createdAt": "2026-11-18T17:44:06.975Z"
+    },
+    {
+      "code": "G-229",
+      "patientName": "Preeti Deshmukh",
+      "patientEmail": "preeti.d@example.com",
+      "patientPhone": "9866778899",
+      "doctor": "Dr. Rohan Verma",
+      "doctorName": "Dr. Rohan Verma",
+      "dept": "General Medicine",
+      "date": "18 Nov 2026",
+      "prefDate": "18 Nov 2026",
+      "status": "Done",
+      "reason": "Seasonal allergy & sinus congestion",
+      "prescription": {
+        "doctor": "Dr. Rohan Verma",
+        "dept": "General Medicine",
+        "room": "101",
+        "license": "MCI-101556",
+        "diagnosis": "Allergic Sinusitis",
+        "medicines": [
+          {
+            "name": "Tab. Cetirizine",
+            "dose": "10 mg",
+            "freq": "0-0-1",
+            "dur": "5 days",
+            "inst": "Bedtime"
+          },
+          {
+            "name": "Fluticasone Nasal Spray",
+            "dose": "50 mcg",
+            "freq": "1-0-1",
+            "dur": "10 days",
+            "inst": "1 puff per nostril"
+          }
+        ],
+        "labs": [
+          "Complete Blood Count (CBC)"
+        ],
+        "advice": "Steam inhalation twice daily. Avoid dusty environments.",
+        "followup": "After 7 days"
+      },
+      "createdAt": "2026-11-18T16:17:26.975Z"
+    },
+    {
+      "code": "G-238",
+      "patientName": "Naman",
+      "patientPhone": "9760546545",
+      "patientEmail": "naman@gmail.comq",
+      "doctor": "Dr. Rohan Verma",
+      "doctorName": "Dr. Rohan Verma",
+      "dept": "General Medicine",
+      "date": "19 Nov 2026",
+      "prefDate": "19 Nov 2026",
+      "rawDate": "2026-11-19",
+      "reason": "General Consultation",
+      "status": "Waiting",
+      "priority": "Normal",
+      "vitals": {
+        "age": "28",
+        "gender": "Adult",
+        "blood": "O+",
+        "bp": "120/80",
+        "spo2": "99%"
+      },
+      "prescription": null,
+      "createdAt": "2026-11-18T18:51:07.668Z"
+    },
+    {
+      "code": "G-239",
+      "patientName": "Naman",
+      "patientPhone": "9760546545",
+      "patientEmail": "naman@gmail.comq",
+      "doctor": "Dr. Rohan Verma",
+      "doctorName": "Dr. Rohan Verma",
+      "dept": "General Medicine",
+      "date": "19 Nov 2026",
+      "prefDate": "19 Nov 2026",
+      "rawDate": "2026-11-19",
+      "reason": "General Consultation",
+      "status": "Waiting",
+      "priority": "Normal",
+      "vitals": {
+        "age": "28",
+        "gender": "Adult",
+        "blood": "O+",
+        "bp": "120/80",
+        "spo2": "99%"
+      },
+      "prescription": null,
+      "createdAt": "2026-11-18T18:51:14.085Z"
+    },
+    {
+      "code": "G-240",
+      "patientName": "NAMAN CHAUDHARY",
+      "patientPhone": "9760542350",
+      "patientEmail": "2628mca0226@kiet.edu",
+      "doctor": "Dr. Rohan Verma",
+      "doctorName": "Dr. Rohan Verma",
+      "dept": "General Medicine",
+      "date": "19 Nov 2026",
+      "prefDate": "19 Nov 2026",
+      "rawDate": "2026-11-19",
+      "reason": "Cold flu",
+      "status": "Waiting",
+      "priority": "Normal",
+      "vitals": {
+        "age": "28",
+        "gender": "Adult",
+        "blood": "O+",
+        "bp": "120/80",
+        "spo2": "99%"
+      },
+      "prescription": null,
+      "createdAt": "2026-11-19T05:22:04.833Z"
+    },
+    {
+      "code": "G-241",
+      "patientName": "NAMAN CHAUDHARY",
+      "patientPhone": "9760542350",
+      "patientEmail": "2628mca0226@kiet.edu",
+      "doctor": "Dr. Rohan Verma",
+      "doctorName": "Dr. Rohan Verma",
+      "dept": "General Medicine",
+      "date": "19 Nov 2026",
+      "prefDate": "19 Nov 2026",
+      "rawDate": "2026-11-19",
+      "reason": "Cold flu",
+      "status": "Waiting",
+      "priority": "Normal",
+      "vitals": {
+        "age": "28",
+        "gender": "Adult",
+        "blood": "O+",
+        "bp": "120/80",
+        "spo2": "99%"
+      },
+      "prescription": null,
+      "createdAt": "2026-11-19T05:22:06.695Z"
+    },
+    {
+      "code": "G-242",
+      "patientName": "NAMAN CHAUDHARY",
+      "patientPhone": "9760542350",
+      "patientEmail": "2628mca0226@kiet.edu",
+      "doctor": "Dr. Rohan Verma",
+      "doctorName": "Dr. Rohan Verma",
+      "dept": "General Medicine",
+      "date": "19 Nov 2026",
+      "prefDate": "19 Nov 2026",
+      "rawDate": "2026-11-19",
+      "reason": "Cold flu",
+      "status": "Waiting",
+      "priority": "Normal",
+      "vitals": {
+        "age": "28",
+        "gender": "Adult",
+        "blood": "O+",
+        "bp": "120/80",
+        "spo2": "99%"
+      },
+      "prescription": null,
+      "createdAt": "2026-11-19T05:22:10.597Z"
+    },
+    {
+      "code": "G-243",
+      "patientName": "Naman Chaudhary",
+      "patientPhone": "9897564123",
+      "patientEmail": "aditi@example.com",
+      "doctor": "Dr. Rohan Verma",
+      "doctorName": "Dr. Rohan Verma",
+      "dept": "General Medicine",
+      "date": "22 Dec 2026",
+      "prefDate": "22 Dec 2026",
+      "rawDate": "2026-12-22",
+      "reason": "Routine check up",
+      "status": "Waiting",
+      "priority": "Normal",
+      "vitals": {
+        "age": "28",
+        "gender": "Adult",
+        "blood": "O+",
+        "bp": "120/80",
+        "spo2": "99%"
+      },
+      "prescription": null,
+      "createdAt": "2026-12-22T13:44:35.200Z"
+    }
+  ],
+  "audit_logs": [
+    {
+      "id": 1,
+      "event": "DATABASE_INITIALIZED",
+      "details": "Database seeded with default doctors and OPD queues",
+      "timestamp": "2026-11-18T18:17:26.975Z"
+    },
+    {
+      "id": 2,
+      "event": "PATIENT_REGISTERED",
+      "details": "Registered new patient account for Naman (naman@gmail.comq)",
+      "timestamp": "2026-11-18T18:50:54.112Z"
+    },
+    {
+      "id": 3,
+      "event": "TOKEN_CREATED",
+      "details": "Token G-238 booked for Naman with Dr. Rohan Verma",
+      "timestamp": "2026-11-18T18:51:07.711Z"
+    },
+    {
+      "id": 4,
+      "event": "PATIENT_REGISTERED",
+      "details": "Registered new patient account for NAMAN CHAUDHARY (2628mca0226@kiet.edu)",
+      "timestamp": "2026-11-19T05:20:15.610Z"
+    },
+    {
+      "id": 5,
+      "event": "TOKEN_CREATED",
+      "details": "Token G-240 booked for NAMAN CHAUDHARY with Dr. Rohan Verma",
+      "timestamp": "2026-11-19T05:22:04.853Z"
+    },
+    {
+      "id": 6,
+      "event": "TOKEN_CREATED",
+      "details": "Token G-241 booked for NAMAN CHAUDHARY with Dr. Rohan Verma",
+      "timestamp": "2026-11-19T05:22:06.745Z"
+    },
+    {
+      "id": 7,
+      "event": "TOKEN_CREATED",
+      "details": "Token G-242 booked for NAMAN CHAUDHARY with Dr. Rohan Verma",
+      "timestamp": "2026-11-19T05:22:10.653Z"
+    },
+    {
+      "id": 8,
+      "event": "DOCTOR_REGISTERED",
+      "details": "Registered new doctor Dr. NAMAN CHAUDHARY (DR-007)",
+      "timestamp": "2026-11-19T05:23:45.397Z"
+    }
+  ]
+}

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Settings — MediQ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="navbar">
+  <div class="container nav-inner">
+    <a href="index.html" class="logo">
+      <span class="logo-mark">MQ</span>
+      MediQ
+    </a>
+    <button class="nav-toggle" aria-label="Toggle navigation">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </button>
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="my-token.html">Live Queue</a></li>
+      <li><a href="login.html">Login</a></li>
+    </ul>
+    <div class="nav-cta">
+      <a href="login.html" class="btn btn-primary btn-sm">Login</a>
+      <a href="settings.html" class="nav-icon-btn active" aria-label="Settings" title="Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+      </a>
+      <button type="button" class="theme-toggle-btn" id="theme-toggle" aria-label="Toggle theme" title="Toggle Dark/Light Mode">
+        <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none;"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="app-header">
+  <div class="container">
+    <h1>Account Settings</h1>
+    <p>Manage your account profile, notification preferences, and queue alerts.</p>
+  </div>
+</div>
+
+<div class="app-body">
+  <div class="container two-col">
+    <div>
+      <div class="panel-card">
+        <h2>Profile Details</h2>
+        <form id="settings-form">
+          <div class="field">
+            <label for="settings-name">Full name</label>
+            <input type="text" id="settings-name" value="Aditi Sharma" required>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="settings-email">Email address</label>
+              <input type="email" id="settings-email" value="aditi@example.com" required>
+            </div>
+            <div class="field">
+              <label for="settings-phone">Phone number</label>
+              <input type="tel" id="settings-phone" value="98765 43210" required>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary">Save changes</button>
+        </form>
+      </div>
+
+      <div class="panel-card">
+        <h2>Notification Preferences</h2>
+        <div style="display:flex; flex-direction:column; gap:16px;">
+          <label class="checkbox-row" style="font-size:0.92rem;">
+            <input type="checkbox" checked> Send SMS alert when my token is 5 spots away
+          </label>
+          <label class="checkbox-row" style="font-size:0.92rem;">
+            <input type="checkbox" checked> Email appointment confirmation and doctor receipt
+          </label>
+          <label class="checkbox-row" style="font-size:0.92rem;">
+            <input type="checkbox"> WhatsApp queue tracking live link
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="panel-card">
+        <h2>Quick Navigation</h2>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <a href="dashboard.html" class="btn btn-outline btn-block">Patient Dashboard</a>
+          <a href="doctor-dashboard.html" class="btn btn-outline btn-block">Doctor Station (Workstation)</a>
+          <a href="book-appointment.html" class="btn btn-outline btn-block">Book New Appointment</a>
+          <a href="my-token.html" class="btn btn-outline btn-block">View Live Token Tracker</a>
+          <a href="index.html" class="btn btn-ghost btn-block">Back to Home</a>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <h2>Session Management</h2>
+        <p style="font-size:0.88rem; margin-bottom:16px;">Sign out of this browser session or clear local demonstration queue data.</p>
+        <button type="button" id="btn-clear-session" class="btn btn-danger btn-block">Log Out of Session</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="container">
+    <div class="footer-bottom">
+      <span>© 2026 MediQ Clinical Systems. All rights reserved.</span>
+      <span><a href="index.html" class="link-teal">Back to home</a></span>
+    </div>
+  </div>
+</footer>
+
+<script src="auth.js"></script>
+<script src="script.js"></script>
+</body>
+</html>

@@ -195,6 +195,7 @@ function getInitialSeedData() {
         createdAt: new Date(Date.now() - 7200000).toISOString()
       }
     ],
+    prescriptions: [],
     audit_logs: [
       { id: 1, event: 'DATABASE_INITIALIZED', details: 'Database seeded with default doctors and OPD queues', timestamp: new Date().toISOString() }
     ]
@@ -203,6 +204,16 @@ function getInitialSeedData() {
 
 // In-Memory state for high-speed access and JSON synchronization
 let memStore = null;
+const excludedDoctorEntries = new Set([
+  'dr. naman chaudhary|general medicine',
+  'dr. rohan verma|cardiology'
+]);
+
+function isExcludedDoctorEntry(doctor) {
+  const name = String(doctor.name || '').trim().toLowerCase();
+  const department = String(doctor.dept || doctor.department || '').trim().toLowerCase();
+  return excludedDoctorEntries.has(`${name}|${department}`);
+}
 
 function loadFromDisk() {
   if (fs.existsSync(DB_JSON_FILE)) {
@@ -210,8 +221,10 @@ function loadFromDisk() {
       const raw = fs.readFileSync(DB_JSON_FILE, 'utf8');
       const data = JSON.parse(raw);
       if (data && Array.isArray(data.doctors)) {
+        data.doctors = data.doctors.filter(doctor => !isExcludedDoctorEntry(doctor));
         if (!data.users) data.users = [];
         if (!data.tokens) data.tokens = [];
+        if (!data.prescriptions) data.prescriptions = [];
         if (!data.audit_logs) data.audit_logs = [];
         return data;
       }
@@ -287,6 +300,27 @@ function initSqliteSchema() {
       appointment_time TEXT
     );
 
+    CREATE TABLE IF NOT EXISTS prescriptions (
+      id TEXT PRIMARY KEY,
+      appointment_id TEXT UNIQUE NOT NULL,
+      patient_id TEXT,
+      patient_name TEXT,
+      patient_email TEXT,
+      patient_age_sex TEXT,
+      doctor_id TEXT,
+      doctor_name TEXT NOT NULL,
+      department TEXT NOT NULL,
+      reg_no TEXT,
+      room TEXT,
+      diagnosis TEXT NOT NULL,
+      medicines_json TEXT NOT NULL,
+      investigations_json TEXT,
+      extra_fields_json TEXT,
+      advice TEXT,
+      follow_up_after_days TEXT,
+      issued_at TEXT NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS audit_logs (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       event TEXT NOT NULL,
@@ -298,6 +332,10 @@ function initSqliteSchema() {
   const tokenColumns = sqliteDb.prepare('PRAGMA table_info(tokens)').all();
   if (!tokenColumns.some(column => column.name === 'appointment_time')) {
     sqliteDb.exec('ALTER TABLE tokens ADD COLUMN appointment_time TEXT');
+  }
+  const prescriptionColumns = sqliteDb.prepare('PRAGMA table_info(prescriptions)').all();
+  if (!prescriptionColumns.some(column => column.name === 'extra_fields_json')) {
+    sqliteDb.exec('ALTER TABLE prescriptions ADD COLUMN extra_fields_json TEXT');
   }
   const legacyBrand = ['medi', 'queue'].join('');
   sqliteDb.prepare(`
@@ -353,12 +391,74 @@ function initSqliteSchema() {
   }
 }
 
+// Normalize and upsert a prescription record linked to an appointment token
+function buildPrescriptionRecord(token, rawRx, existing = null) {
+  const rx = rawRx || {};
+  const docRecord = (memStore?.doctors || []).find(d =>
+    d.name.toLowerCase() === String(rx.doctorName || rx.doctor || token.doctorName || token.doctor || '').toLowerCase()
+  );
+  const patientUser = (memStore?.users || []).find(u =>
+    u.email && token.patientEmail && u.email.toLowerCase() === token.patientEmail.toLowerCase()
+  );
+  const medicines = Array.isArray(rx.medicines)
+    ? rx.medicines.map(m => ({
+        name: String(m.name || '').trim(),
+        dosage: String(m.dosage || m.dose || '').trim(),
+        frequency: String(m.frequency || m.freq || '').trim(),
+        duration: String(m.duration || m.dur || '').trim(),
+        instructions: String(m.instructions || m.inst || '').trim()
+      })).filter(m => m.name)
+    : [];
+  const investigations = Array.isArray(rx.investigations)
+    ? rx.investigations.map(String)
+    : (Array.isArray(rx.labs) ? rx.labs.map(String) : []);
+  const ageSex = token.vitals
+    ? `${token.vitals.age || 'Adult'} / ${token.vitals.gender || '—'}`
+    : (existing?.patientAgeSex || 'Adult');
+
+  return {
+    id: existing?.id || rx.id || `RX-${token.code}`,
+    appointmentId: token.code,
+    patientId: String(rx.patientId || patientUser?.id || token.patientEmail || '').trim().toLowerCase(),
+    patientName: token.patientName || existing?.patientName || 'Patient',
+    patientEmail: String(token.patientEmail || existing?.patientEmail || '').trim().toLowerCase(),
+    patientAgeSex: ageSex,
+    doctorId: String(rx.doctorId || docRecord?.id || existing?.doctorId || '').trim(),
+    doctorName: rx.doctorName || rx.doctor || token.doctorName || token.doctor || 'Dr. Rohan Verma',
+    department: rx.department || rx.dept || token.dept || docRecord?.dept || 'General Medicine',
+    regNo: rx.regNo || rx.license || docRecord?.license || 'MCI-101556',
+    room: rx.room || docRecord?.room || '101',
+    diagnosis: rx.diagnosis || 'Clinical examination',
+    extraFields: Array.isArray(rx.extraFields) ? rx.extraFields : (existing?.extraFields || []),
+    medicines,
+    investigations,
+    advice: rx.advice || '',
+    followUpAfterDays: rx.followUpAfterDays || rx.followup || 'As required',
+    issuedAt: rx.issuedAt || existing?.issuedAt || new Date().toISOString()
+  };
+}
+
+function syncSeededPrescriptions() {
+  if (!memStore) return;
+  if (!Array.isArray(memStore.prescriptions)) memStore.prescriptions = [];
+  memStore.tokens.forEach(token => {
+    if (!token.prescription) return;
+    const exists = memStore.prescriptions.some(p => p.appointmentId.toLowerCase() === token.code.toLowerCase());
+    if (!exists) {
+      memStore.prescriptions.push(buildPrescriptionRecord(token, token.prescription));
+    }
+  });
+}
+
 // Initialize memory store on load
 memStore = loadFromDisk();
 initSqliteSchema();
+syncSeededPrescriptions();
+commit();
 
 // Helper: Synchronize memory changes to SQLite and disk JSON
 function commit() {
+  memStore.doctors = memStore.doctors.filter(doctor => !isExcludedDoctorEntry(doctor));
   saveToDisk(memStore);
 
   if (sqliteDb) {
@@ -389,6 +489,36 @@ function commit() {
           t.appointmentTime || ''
         );
       });
+
+      const insertPrescription = sqliteDb.prepare(`
+        INSERT OR REPLACE INTO prescriptions (
+          id, appointment_id, patient_id, patient_name, patient_email, patient_age_sex,
+          doctor_id, doctor_name, department, reg_no, room, diagnosis,
+          medicines_json, investigations_json, extra_fields_json, advice, follow_up_after_days, issued_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      (memStore.prescriptions || []).forEach(p => {
+        insertPrescription.run(
+          p.id,
+          p.appointmentId,
+          p.patientId || '',
+          p.patientName || '',
+          p.patientEmail || '',
+          p.patientAgeSex || '',
+          p.doctorId || '',
+          p.doctorName || '',
+          p.department || '',
+          p.regNo || '',
+          p.room || '',
+          p.diagnosis || '',
+          JSON.stringify(p.medicines || []),
+          JSON.stringify(p.investigations || []),
+          JSON.stringify(p.extraFields || []),
+          p.advice || '',
+          p.followUpAfterDays || '',
+          p.issuedAt || ''
+        );
+      });
     } catch (e) {
       console.warn('SQLite sync warning:', e.message);
     }
@@ -411,7 +541,7 @@ const db = {
 
   /* --- DOCTORS --- */
   getDoctors(filter = {}) {
-    let docs = memStore.doctors.slice();
+    let docs = memStore.doctors.filter(doctor => !isExcludedDoctorEntry(doctor));
     if (filter.dept) {
       docs = docs.filter(d => d.dept.toLowerCase() === filter.dept.toLowerCase());
     }
@@ -562,7 +692,48 @@ const db = {
       return date.getTime();
     };
 
-    return appointments.sort((a, b) => getScheduledTimestamp(b) - getScheduledTimestamp(a));
+    return appointments
+      .map(appointment => ({
+        ...appointment,
+        prescription: this.getPrescriptionByAppointmentId(appointment.code) || null
+      }))
+      .sort((a, b) => getScheduledTimestamp(b) - getScheduledTimestamp(a));
+  },
+
+  getPrescriptionById(id) {
+    const cleanId = String(id || '').trim().toLowerCase();
+    return (memStore.prescriptions || []).find(
+      p => p.id.toLowerCase() === cleanId || p.appointmentId.toLowerCase() === cleanId
+    ) || null;
+  },
+
+  getPrescriptionByAppointmentId(appointmentId) {
+    const cleanCode = String(appointmentId || '').trim().toLowerCase();
+    return (memStore.prescriptions || []).find(p => p.appointmentId.toLowerCase() === cleanCode) || null;
+  },
+
+  upsertPrescription(token, rawRx) {
+    if (!token || !rawRx) return null;
+    if (!Array.isArray(memStore.prescriptions)) memStore.prescriptions = [];
+    const idx = memStore.prescriptions.findIndex(
+      p => p.appointmentId.toLowerCase() === token.code.toLowerCase()
+    );
+    const existing = idx !== -1 ? memStore.prescriptions[idx] : null;
+    const record = buildPrescriptionRecord(token, rawRx, existing);
+    if (idx !== -1) memStore.prescriptions[idx] = record;
+    else memStore.prescriptions.push(record);
+    commit();
+    return record;
+  },
+
+  getLastAppointmentWithPrescription(patientEmail) {
+    const history = this.getAppointmentHistory(patientEmail);
+    if (!history.length) return null;
+    const lastCompleted = history.find(a => {
+      const s = String(a.status || '').toLowerCase();
+      return s === 'done' || s === 'completed';
+    });
+    return lastCompleted || history[0];
   },
 
   getTokenByCode(code) {
@@ -629,7 +800,11 @@ const db = {
     }
 
     Object.assign(token, updates);
-    commit();
+    if (updates.prescription) {
+      this.upsertPrescription(token, updates.prescription);
+    } else {
+      commit();
+    }
     this.logAudit('TOKEN_UPDATED', `Token ${code} updated. Status: ${token.status}`);
     return token;
   },
@@ -739,10 +914,11 @@ const db = {
   /* --- RESET & EXPORT --- */
   resetData() {
     memStore = getInitialSeedData();
+    syncSeededPrescriptions();
     commit();
     if (sqliteDb) {
       try {
-        sqliteDb.exec('DELETE FROM tokens; DELETE FROM users; DELETE FROM doctors; DELETE FROM audit_logs;');
+        sqliteDb.exec('DELETE FROM prescriptions; DELETE FROM tokens; DELETE FROM users; DELETE FROM doctors; DELETE FROM audit_logs;');
         initSqliteSchema();
       } catch (e) {}
     }

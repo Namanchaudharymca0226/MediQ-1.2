@@ -222,24 +222,43 @@ const mqApi = {
   async getTokens(query = {}) {
     try {
       const qs = new URLSearchParams(query).toString();
-      const res = await fetch(`${this.baseUrl}/api/tokens${qs ? '?' + qs : ''}`);
+      const res = await fetch(`${this.baseUrl}/api/tokens${qs ? '?' + qs : ''}`, {
+        headers: this.getAuthHeaders()
+      });
       if (res.ok) {
         const json = await res.json();
-        if (json.success && Array.isArray(json.data) && json.data.length > 0) {
+        if (json.success && Array.isArray(json.data)) {
           mqSetItem('mq_tokens', json.data);
           this.isOnline = true;
           return json.data;
         }
       }
     } catch (e) {}
+    if (window.MediQAuth?.getSession()?.role === 'patient') return [];
     return mqGetItem('mq_tokens', []);
+  },
+
+  getAuthHeaders() {
+    const session = window.MediQAuth?.getSession() || mqGetSession() || {};
+    const headers = {};
+    if (session.role) headers['x-mediq-role'] = String(session.role);
+    if (session.email) headers['x-mediq-email'] = String(session.email).trim().toLowerCase();
+    if (session.uid || session.id) headers['x-mediq-uid'] = String(session.uid || session.id);
+    if (session.name) headers['x-mediq-name'] = String(session.name).trim();
+    if (session.role === 'doctor') {
+      if (session.id) headers['x-mediq-doctor-id'] = String(session.id);
+      if (session.name) headers['x-mediq-doctor-name'] = String(session.name);
+    }
+    return headers;
   },
 
   async getAppointmentHistory(patientEmail) {
     if (!patientEmail) throw new Error('Patient email is required to load appointment history.');
 
     const query = new URLSearchParams({ patientEmail }).toString();
-    const res = await fetch(`${this.baseUrl}/api/appointments/history?${query}`);
+    const res = await fetch(`${this.baseUrl}/api/appointments/history?${query}`, {
+      headers: this.getAuthHeaders()
+    });
     if (!res.ok) throw new Error(`Appointment history request failed (${res.status}).`);
 
     const json = await res.json();
@@ -249,6 +268,45 @@ const mqApi = {
 
     this.isOnline = true;
     return json.data;
+  },
+
+  async getLastAppointment(patientEmail) {
+    const query = patientEmail ? `?${new URLSearchParams({ patientEmail }).toString()}` : '';
+    const res = await fetch(`${this.baseUrl}/api/patients/me/appointments/last${query}`, {
+      headers: this.getAuthHeaders()
+    });
+    if (!res.ok) throw new Error(`Last appointment request failed (${res.status}).`);
+    const json = await res.json();
+    if (!json.success) throw new Error(json.message || 'Unable to load last appointment.');
+    return json.data || null;
+  },
+
+  async downloadPrescriptionPdf(prescriptionId, fallbackFilename = 'Prescription.pdf') {
+    const res = await fetch(`${this.baseUrl}/api/prescriptions/${encodeURIComponent(prescriptionId)}/pdf`, {
+      headers: this.getAuthHeaders()
+    });
+    if (!res.ok) {
+      let message = `Unable to download PDF (${res.status}).`;
+      try {
+        const errJson = await res.json();
+        if (errJson?.message) message = errJson.message;
+      } catch (_) {}
+      throw new Error(message);
+    }
+
+    const blob = await res.blob();
+    const disposition = res.headers.get('Content-Disposition') || '';
+    const match = disposition.match(/filename="?([^"]+)"?/i);
+    const filename = match ? match[1] : fallbackFilename;
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   },
 
   async createToken(tokenData) {
@@ -363,6 +421,7 @@ const mqApi = {
     return null;
   }
 };
+window.MediQApi = mqApi;
 
 // Initial Sync from Node.js backend
 async function mqSyncFromBackend() {
@@ -820,12 +879,25 @@ window.mqAddMedicineRow = function(name = '', dose = '', freq = '1-0-1', dur = '
   const tbody = document.getElementById('rx-meds-body');
   if (!tbody) return;
 
+  const esc = v => String(v ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+
+  const presetFreqs = ['1-0-1', '1-1-1', '1-0-0', '0-0-1', 'SOS'];
+  const customFreqOption = freq && !presetFreqs.includes(freq)
+    ? `<option value="${esc(freq)}" selected>${esc(freq)}</option>`
+    : '';
+  const dosePlaceholder = dose === '' ? 'Enter weight-based dose' : 'Dosage';
+
   const tr = document.createElement('tr');
   tr.innerHTML = `
-    <td><input type="text" value="${name}" class="rx-m-name" placeholder="Medicine Name"></td>
-    <td><input type="text" value="${dose}" class="rx-m-dose" placeholder="Dosage"></td>
+    <td><input type="text" value="${esc(name)}" class="rx-m-name" placeholder="Medicine Name"></td>
+    <td><input type="text" value="${esc(dose)}" class="rx-m-dose" placeholder="${dosePlaceholder}"></td>
     <td>
       <select class="rx-m-freq">
+        ${customFreqOption}
         <option value="1-0-1" ${freq==='1-0-1'?'selected':''}>1-0-1 (Twice daily)</option>
         <option value="1-1-1" ${freq==='1-1-1'?'selected':''}>1-1-1 (Thrice daily)</option>
         <option value="1-0-0" ${freq==='1-0-0'?'selected':''}>1-0-0 (Morning only)</option>
@@ -833,8 +905,8 @@ window.mqAddMedicineRow = function(name = '', dose = '', freq = '1-0-1', dur = '
         <option value="SOS" ${freq==='SOS'?'selected':''}>SOS (As needed)</option>
       </select>
     </td>
-    <td><input type="text" value="${dur}" class="rx-m-dur" placeholder="Duration"></td>
-    <td><input type="text" value="${inst}" class="rx-m-inst" placeholder="Instructions"></td>
+    <td><input type="text" value="${esc(dur)}" class="rx-m-dur" placeholder="Duration"></td>
+    <td><input type="text" value="${esc(inst)}" class="rx-m-inst" placeholder="Instructions"></td>
     <td><button type="button" class="btn-del-med" onclick="this.closest('tr').remove()" title="Delete">✕</button></td>
   `;
   tbody.appendChild(tr);
@@ -1100,10 +1172,10 @@ function mqRenderPatientHistoryModal(patient) {
   }
 }
 
-function mqInitDoctorDashboard() {
+async function mqInitDoctorDashboard() {
   if (!location.pathname.includes('doctor-dashboard')) return;
 
-  const docs = mqGetDoctors();
+  const docs = await mqApi.getDoctors();
   const session = mqGetSession();
 
   const sessionName = session && session.name ? session.name.trim().toLowerCase() : '';
@@ -1112,17 +1184,186 @@ function mqInitDoctorDashboard() {
     ? docs.find(d =>
       d.id === session.id ||
       (sessionEmail && d.email && d.email.toLowerCase() === sessionEmail) ||
-      (sessionName && d.name.toLowerCase() === sessionName)
+      (sessionName && String(d.name || '').toLowerCase() === sessionName)
     )
     : null;
-  const currentDocId = sessionDoctor?.id ||
-    (session && session.role === 'doctor' && session.id) ||
-    localStorage.getItem('mq_active_doc_id') ||
-    'DR-004';
-  const currentDoc = docs.find(d => d.id === currentDocId) || docs[0] || {
-    id: 'DR-004', name: 'Dr. Rohan Verma', dept: 'General Medicine', room: '101', license: 'MCI-101556', initials: 'RV'
+  const savedDoctor = docs.find(d => d.id === localStorage.getItem('mq_active_doc_id'));
+  const currentDocRecord = sessionDoctor ||
+    (session?.role === 'doctor' ? null : savedDoctor || docs[0]) ||
+    null;
+  const currentDoc = {
+    ...(currentDocRecord || {}),
+    id: currentDocRecord?.id || session?.id || '',
+    name: currentDocRecord?.name || session?.name || 'Doctor',
+    dept: currentDocRecord?.department || currentDocRecord?.dept || session?.department || session?.dept || '',
+    room: currentDocRecord?.room || '',
+    license: currentDocRecord?.license || '',
+    initials: currentDocRecord?.initials || ''
   };
-  localStorage.setItem('mq_active_doc_id', currentDoc.id);
+  if (currentDoc.id) localStorage.setItem('mq_active_doc_id', currentDoc.id);
+
+  // Load specialty-aware prescription template for the doctor's department
+  const activeTemplate = typeof window.mqGetPrescriptionTemplate === 'function'
+    ? window.mqGetPrescriptionTemplate(currentDoc.dept)
+    : {
+        diagnosisChips: ['Viral Pharyngitis', 'Hypertension', 'Gastroenteritis'],
+        quickMedicines: [{ name: 'Paracetamol', dosage: '650mg', frequency: '1-0-1', duration: '5 days', instructions: 'After food' }],
+        investigations: ['Complete Blood Count (CBC)', 'Fasting Blood Sugar'],
+        defaultAdvice: 'Hydrate adequately and rest well.',
+        defaultFollowUp: 'After 5 days',
+        extraFields: []
+      };
+  if (typeof window.mqGetPrescriptionTemplate !== 'function') {
+    console.warn('[MediQ] Prescription template config is unavailable. Falling back to a generic template.');
+  }
+
+  function renderSpecialtyPrescriptionPad() {
+    const deptBadge = document.getElementById('rx-dept-badge');
+    if (deptBadge) deptBadge.textContent = currentDoc.dept || 'Department unavailable';
+
+    const diagChipsEl = document.getElementById('rx-diagnosis-chips');
+    if (diagChipsEl) {
+      diagChipsEl.innerHTML = '';
+      (activeTemplate.diagnosisChips || []).forEach(chip => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'quick-chip';
+        btn.textContent = chip;
+        btn.addEventListener('click', () => {
+          const diagInput = document.getElementById('rx-diagnosis');
+          if (diagInput) diagInput.value = chip;
+        });
+        diagChipsEl.appendChild(btn);
+      });
+    }
+
+    const extraFieldsEl = document.getElementById('rx-extra-fields');
+    const extraErrEl = document.getElementById('rx-extra-error');
+    if (extraErrEl) extraErrEl.hidden = true;
+    if (extraFieldsEl) {
+      const fields = Array.isArray(activeTemplate.extraFields) ? activeTemplate.extraFields : [];
+      extraFieldsEl.innerHTML = '';
+      extraFieldsEl.hidden = fields.length === 0;
+      fields.forEach(field => {
+        const wrap = document.createElement('div');
+        wrap.className = 'field';
+        wrap.style.marginBottom = '0';
+
+        const label = document.createElement('label');
+        label.setAttribute('for', `rx-extra-${field.key}`);
+        label.textContent = field.label;
+
+        let input;
+        if (field.type === 'select' && Array.isArray(field.options)) {
+          input = document.createElement('select');
+          const blankOpt = document.createElement('option');
+          blankOpt.value = '';
+          blankOpt.textContent = 'Select...';
+          input.appendChild(blankOpt);
+          field.options.forEach(optVal => {
+            const opt = document.createElement('option');
+            opt.value = optVal;
+            opt.textContent = optVal;
+            input.appendChild(opt);
+          });
+        } else {
+          input = document.createElement('input');
+          input.type = field.type || 'text';
+          if (field.type === 'number') {
+            input.min = '0';
+            input.step = 'any';
+          }
+          input.placeholder = field.label;
+        }
+        input.id = `rx-extra-${field.key}`;
+        input.dataset.extraKey = field.key;
+        input.dataset.extraLabel = field.label;
+        if (field.required) input.dataset.extraRequired = 'true';
+        input.addEventListener('input', () => {
+          if (extraErrEl) extraErrEl.hidden = true;
+        });
+
+        wrap.append(label, input);
+        extraFieldsEl.appendChild(wrap);
+      });
+    }
+
+    const quickMedsEl = document.getElementById('rx-quick-meds');
+    const pedsWarningEl = document.getElementById('rx-peds-warning');
+    const hasWeightBasedMeds = (activeTemplate.quickMedicines || []).some(m => m.dosage === 'weight-based');
+    if (pedsWarningEl) pedsWarningEl.hidden = !hasWeightBasedMeds;
+
+    if (quickMedsEl) {
+      quickMedsEl.innerHTML = '<span style="font-size:0.74rem; color:var(--slate); align-self:center;">Quick Add:</span>';
+      (activeTemplate.quickMedicines || []).forEach(med => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'quick-chip';
+        btn.textContent = `+ ${med.name}${med.dosage ? ` ${med.dosage}` : ''}`;
+        btn.addEventListener('click', () => {
+          let resolvedDosage = med.dosage || '';
+          if (med.dosage === 'weight-based') {
+            if (pedsWarningEl) pedsWarningEl.hidden = false;
+            // The template has no dosing formula, so require the doctor to enter a verified dose.
+            resolvedDosage = '';
+          }
+          mqAddMedicineRow(med.name, resolvedDosage, med.frequency, med.duration, med.instructions);
+        });
+        quickMedsEl.appendChild(btn);
+      });
+    }
+
+    const invListEl = document.getElementById('rx-investigations-list');
+    if (invListEl) {
+      invListEl.innerHTML = '';
+      (activeTemplate.investigations || []).forEach((inv, idx) => {
+        const lbl = document.createElement('label');
+        lbl.className = 'checkbox-row';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.className = 'rx-inv-checkbox';
+        cb.id = `rx-inv-${idx}`;
+        cb.value = inv;
+        lbl.append(cb, document.createTextNode(` ${inv}`));
+        invListEl.appendChild(lbl);
+      });
+    }
+
+    const adviceEl = document.getElementById('rx-advice');
+    if (adviceEl && activeTemplate.defaultAdvice) {
+      adviceEl.value = activeTemplate.defaultAdvice;
+    }
+
+    const followupEl = document.getElementById('rx-followup');
+    if (followupEl && activeTemplate.defaultFollowUp) {
+      followupEl.value = activeTemplate.defaultFollowUp;
+    }
+  }
+
+  function collectExtraFields() {
+    const items = [];
+    document.querySelectorAll('#rx-extra-fields [data-extra-key]').forEach(el => {
+      const value = String(el.value || '').trim();
+      if (value) {
+        items.push({
+          key: el.dataset.extraKey,
+          label: el.dataset.extraLabel || el.dataset.extraKey,
+          value
+        });
+      }
+    });
+    return items;
+  }
+
+  function collectSelectedInvestigations() {
+    const selected = [];
+    document.querySelectorAll('.rx-inv-checkbox:checked').forEach(cb => {
+      if (cb.value) selected.push(cb.value);
+    });
+    return selected;
+  }
+
+  renderSpecialtyPrescriptionPad();
 
   let activeConsultationPatient = null;
   const patientHistoryModal = document.getElementById('patientHistoryModal');
@@ -1396,6 +1637,9 @@ function mqInitDoctorDashboard() {
       }
     });
   });
+  if (window.location.hash === '#patient-search' && patientSearchButton) {
+    patientSearchButton.click();
+  }
   patientSearchModal?.addEventListener('click', event => {
     if (event.target === patientSearchModal) closePatientSearchModal();
   });
@@ -1456,11 +1700,51 @@ function mqInitDoctorDashboard() {
     openRxModal();
   });
 
-  // Close Rx modal buttons
+  function closeRxModal() {
+    const modal = document.getElementById('rx-modal-overlay');
+    if (modal) {
+      modal.classList.remove('open');
+      modal.setAttribute('aria-hidden', 'true');
+    }
+    document.body.classList.remove('rx-modal-open');
+  }
+
+  // Close Rx modal buttons & backdrop
   ['rx-modal-close', 'rx-modal-close-btn'].forEach(id => {
-    document.getElementById(id)?.addEventListener('click', () => {
-      document.getElementById('rx-modal-overlay')?.classList.remove('open');
-    });
+    document.getElementById(id)?.addEventListener('click', closeRxModal);
+  });
+  document.getElementById('rx-modal-overlay')?.addEventListener('click', event => {
+    if (event.target === event.currentTarget) closeRxModal();
+  });
+
+  // Direct PDF download using html2pdf.js
+  const rxPrintBtn = document.getElementById('rx-print-btn');
+  rxPrintBtn?.addEventListener('click', async () => {
+    const targetEl = document.getElementById('rx-printable-content');
+    if (!targetEl) return;
+
+    const patientName = document.getElementById('rx-p-name')?.textContent || 'Patient';
+    const tokenCode = document.getElementById('rx-p-token')?.textContent || 'RX';
+    const filename = mqBuildPatientRxFilename(patientName, tokenCode);
+
+    const originalHtml = rxPrintBtn.innerHTML;
+    rxPrintBtn.disabled = true;
+    rxPrintBtn.textContent = 'Generating PDF...';
+
+    try {
+      if (typeof window.html2pdf === 'function') {
+        await mqGeneratePdfFromElement(targetEl, filename);
+        closeRxModal();
+      } else {
+        window.print();
+      }
+    } catch (err) {
+      console.error('PDF generation failed:', err);
+      mqShowToast('Could not generate PDF. Please try again.', 'error');
+    } finally {
+      rxPrintBtn.disabled = false;
+      rxPrintBtn.innerHTML = originalHtml;
+    }
   });
 
   // Add custom medicine button
@@ -1703,10 +1987,27 @@ function mqInitDoctorDashboard() {
       return;
     }
 
+    // Validate required specialty extra fields (e.g., Pediatrics child weight)
+    const extraErrEl = document.getElementById('rx-extra-error');
+    const requiredExtras = document.querySelectorAll('#rx-extra-fields [data-extra-required="true"]');
+    for (const input of requiredExtras) {
+      const val = String(input.value || '').trim();
+      if (!val || (input.type === 'number' && Number(val) <= 0)) {
+        if (extraErrEl) {
+          extraErrEl.textContent = `Please enter "${input.dataset.extraLabel || 'required field'}" before issuing this prescription.`;
+          extraErrEl.hidden = false;
+        }
+        input.focus();
+        return;
+      }
+    }
+    if (extraErrEl) extraErrEl.hidden = true;
+
     // Collect prescription data
     const diagnosis = document.getElementById('rx-diagnosis')?.value || 'Acute illness';
     const advice = document.getElementById('rx-advice')?.value || 'Routine clinical advice';
-    const followup = document.getElementById('rx-followup')?.value || 'After 7 days';
+    const followup = document.getElementById('rx-followup')?.value || 'After 5 days';
+    const extraFields = collectExtraFields();
 
     const meds = [];
     document.querySelectorAll('#rx-meds-body tr').forEach(tr => {
@@ -1718,26 +2019,28 @@ function mqInitDoctorDashboard() {
       if (name) meds.push({ name, dose, freq, dur, inst });
     });
 
-    const labs = [];
-    if (document.getElementById('lab-cbc')?.checked) labs.push('Complete Blood Count (CBC)');
-    if (document.getElementById('lab-fbs')?.checked) labs.push('Fasting Blood Sugar');
-    if (document.getElementById('lab-lipid')?.checked) labs.push('Lipid Panel');
-    if (document.getElementById('lab-xray')?.checked) labs.push('Chest X-Ray');
-    if (document.getElementById('lab-ecg')?.checked) labs.push('12-Lead ECG');
-    if (document.getElementById('lab-lft')?.checked) labs.push('Liver Function Test');
+    const labs = collectSelectedInvestigations();
 
     target.status = 'Done';
     target.prescription = {
       doctor: currentDoc.name,
+      doctorName: currentDoc.name,
+      doctorId: currentDoc.id,
       dept: currentDoc.dept,
+      department: currentDoc.dept,
       room: currentDoc.room || '101',
       license: currentDoc.license || 'MCI-101556',
+      regNo: currentDoc.license || 'MCI-101556',
       diagnosis: diagnosis,
+      extraFields: extraFields,
       medicines: meds,
       labs: labs,
+      investigations: labs,
       advice: advice,
       followup: followup,
-      date: mqTodayFormatted()
+      followUpAfterDays: followup,
+      date: mqTodayFormatted(),
+      issuedAt: new Date().toISOString()
     };
 
     mqSaveTokens(tokens);
@@ -1793,28 +2096,24 @@ function mqInitDoctorDashboard() {
       ];
     }
 
-    const currentLabs = [];
-    if (document.getElementById('lab-cbc')?.checked) currentLabs.push('Complete Blood Count (CBC)');
-    if (document.getElementById('lab-fbs')?.checked) currentLabs.push('Fasting Blood Sugar');
-    if (document.getElementById('lab-lipid')?.checked) currentLabs.push('Lipid Panel');
-    if (document.getElementById('lab-xray')?.checked) currentLabs.push('Chest X-Ray');
-    if (document.getElementById('lab-ecg')?.checked) currentLabs.push('12-Lead ECG');
-    if (document.getElementById('lab-lft')?.checked) currentLabs.push('Liver Function Test');
+    const currentLabs = collectSelectedInvestigations();
+    const currentExtras = collectExtraFields();
 
     const rx = active.prescription || {
       doctor: currentDoc.name,
       dept: currentDoc.dept,
       diagnosis: document.getElementById('rx-diagnosis')?.value || 'Clinical examination',
+      extraFields: currentExtras,
       medicines: currentMeds,
       labs: currentLabs,
-      advice: document.getElementById('rx-advice')?.value || 'Hydrate well and rest.',
-      followup: document.getElementById('rx-followup')?.value || 'After 5 days'
+      advice: document.getElementById('rx-advice')?.value || activeTemplate.defaultAdvice || 'Hydrate well and rest.',
+      followup: document.getElementById('rx-followup')?.value || activeTemplate.defaultFollowUp || 'After 5 days'
     };
 
     const docNameEl = document.getElementById('rx-modal-doc-name');
     if (docNameEl) docNameEl.textContent = rx.doctor || currentDoc.name;
     const docDeptEl = document.getElementById('rx-modal-doc-dept');
-    if (docDeptEl) docDeptEl.textContent = rx.dept || currentDoc.dept;
+    if (docDeptEl) docDeptEl.textContent = rx.dept || rx.department || currentDoc.dept;
     const docLicEl = document.getElementById('rx-modal-doc-lic');
     if (docLicEl) docLicEl.textContent = `Reg. No: ${currentDoc.license || 'MCI-101556'} · Room ${currentDoc.room || '101'}`;
 
@@ -1828,6 +2127,18 @@ function mqInitDoctorDashboard() {
     if (pDateEl) pDateEl.textContent = mqTodayFormatted();
     const pDiagEl = document.getElementById('rx-p-diag');
     if (pDiagEl) pDiagEl.textContent = rx.diagnosis;
+
+    const modalExtraEl = document.getElementById('rx-modal-extra-fields');
+    if (modalExtraEl) {
+      const extras = Array.isArray(rx.extraFields) ? rx.extraFields.filter(f => f && f.value) : [];
+      if (extras.length) {
+        modalExtraEl.innerHTML = extras.map(f => `<span style="margin-right:16px;"><strong>${mqEscapeText(f.label)}:</strong> ${mqEscapeText(f.value)}</span>`).join('');
+        modalExtraEl.style.display = 'block';
+      } else {
+        modalExtraEl.innerHTML = '';
+        modalExtraEl.style.display = 'none';
+      }
+    }
     const adviceEl = document.getElementById('rx-modal-advice');
     if (adviceEl) adviceEl.textContent = rx.advice;
     const followupEl = document.getElementById('rx-modal-followup');
@@ -1850,6 +2161,8 @@ function mqInitDoctorDashboard() {
     }
 
     modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('rx-modal-open');
   }
 
   // Initial render
@@ -2194,7 +2507,7 @@ function mqInitHome() {
 }
 
 /* ── Book Appointment Page ────────────────────────────────── */
-function mqInitBookAppointment() {
+async function mqInitBookAppointment() {
   const form = document.getElementById('book-appointment-form') || document.getElementById('book-form');
   if(!form) return;
 
@@ -2212,11 +2525,15 @@ function mqInitBookAppointment() {
   }
 
   // Populate doctor select dropdown dynamically with registered doctors
-  const docs = mqGetDoctors();
+  const docs = (await mqApi.getDoctors()).filter(doctor => {
+    const key = `${String(doctor.name || '').trim().toLowerCase()}|${String(doctor.dept || doctor.department || '').trim().toLowerCase()}`;
+    return key !== 'dr. naman chaudhary|general medicine' &&
+      key !== 'dr. rohan verma|cardiology';
+  });
   if(docSelect && docs && docs.length > 0) {
     const curVal = docSelect.value;
     docSelect.innerHTML = `<option value="">Select a doctor</option>` + docs.map(d => `
-      <option value="${d.name}" data-dept="${d.dept}">${d.name} — ${d.dept}</option>
+      <option value="${d.name}" data-dept="${d.dept || d.department}">${d.name} — ${d.dept || d.department}</option>
     `).join('');
     if(curVal) docSelect.value = curVal;
   }
@@ -2345,27 +2662,40 @@ function mqInitMyToken() {
 
   if(!tbody && !table) return;
 
-  const tokens = mqGetTokens();
+  const session = mqGetSession();
+  const allTokens = mqGetTokens();
+  const userEmail = String(session?.email || '').trim().toLowerCase();
+  const userUid = String(session?.uid || session?.id || '').trim().toLowerCase();
+  const userName = String(session?.name || '').trim().toLowerCase();
+  const isPatient = session?.role === 'patient';
+  const tokens = isPatient ? allTokens.filter(t => {
+    const email = String(t.patientEmail || '').trim().toLowerCase();
+    const uid = String(t.patientId || t.patientUid || t.uid || '').trim().toLowerCase();
+    if ((userEmail && email === userEmail) || (userUid && uid === userUid)) return true;
+    return !email && !uid && !!userName && String(t.patientName || '').trim().toLowerCase() === userName;
+  }) : allTokens;
   if(!tokens || tokens.length === 0) {
     if(table) table.style.display = 'none';
-    if(emptyEl) emptyEl.style.display = 'block';
+    if(emptyEl) {
+      emptyEl.style.display = 'block';
+      if (isPatient) {
+        const message = emptyEl.querySelector('p');
+        if (message) message.textContent = 'No tokens found for your account.';
+      }
+    }
     return;
   }
 
   if(table) table.style.display = '';
   if(emptyEl) emptyEl.style.display = 'none';
 
-  const session = mqGetSession();
-  const userEmail = session && session.email ? session.email.toLowerCase() : '';
-  const userName = session && session.name ? session.name.toLowerCase() : '';
-
   const reversedTokens = tokens.slice().reverse();
   tbody.innerHTML = reversedTokens.map((t, idx) => {
     const isFirst = idx === 0;
-    const isMine = session && (
-      (userEmail && t.patientEmail && t.patientEmail.toLowerCase() === userEmail) ||
-      (userName && t.patientName && t.patientName.toLowerCase() === userName)
-    );
+    const tokenEmail = String(t.patientEmail || '').trim().toLowerCase();
+    const tokenUid = String(t.patientId || t.patientUid || t.uid || '').trim().toLowerCase();
+    const isMine = isPatient && ((userEmail && tokenEmail === userEmail) || (userUid && tokenUid === userUid) ||
+      (!tokenEmail && !tokenUid && userName && String(t.patientName || '').trim().toLowerCase() === userName));
     const pillClass = t.status === 'Done' ? 'pill-done' : t.status === 'In Consultation' ? 'pill-serving' : t.status === 'Cancelled' ? 'pill-cancelled' : 'pill-waiting';
     return `
       <tr style="${isFirst ? 'background:var(--teal-soft);' : isMine ? 'background:var(--color-15-118-110-0-08);' : ''}">
@@ -2437,6 +2767,139 @@ function mqHistoryStatus(appointment) {
   return status;
 }
 
+function mqEscapeText(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function mqBuildPatientRxFilename(patientName, tokenCode) {
+  const safePatient = String(patientName || 'Patient')
+    .trim()
+    .replace(/[^a-zA-Z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  const safeToken = String(tokenCode || 'RX')
+    .trim()
+    .replace(/[^a-zA-Z0-9-]+/g, '')
+    .replace(/^-+|-+$/g, '');
+  return `Prescription_${safePatient || 'Patient'}_${safeToken || 'RX'}.pdf`;
+}
+
+async function mqGeneratePdfFromElement(element, filename) {
+  const opt = {
+    margin: 10,
+    filename,
+    image: { type: 'jpeg', quality: 0.98 },
+    html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+  };
+  await window.html2pdf().set(opt).from(element).save();
+}
+
+async function mqHandleRxPdfDownload(button, prescription, errorTarget, appointment) {
+  if (!button || !prescription) return;
+  const originalText = button.textContent;
+  button.disabled = true;
+  button.textContent = 'Generating PDF...';
+  if (errorTarget) errorTarget.hidden = true;
+
+  try {
+    const patientName = prescription.patientName || appointment?.patientName || mqGetSession()?.name || 'Patient';
+    const tokenCode = prescription.appointmentId || appointment?.code || 'RX';
+    const filename = mqBuildPatientRxFilename(patientName, tokenCode);
+    const printableEl = document.getElementById('rx-printable-content');
+
+    if (typeof window.html2pdf === 'function' && printableEl) {
+      mqPopulateReadOnlyRxModal(appointment, prescription);
+      await mqGeneratePdfFromElement(printableEl, filename);
+    } else {
+      const rxId = prescription.id || prescription.appointmentId;
+      await mqApi.downloadPrescriptionPdf(rxId, filename);
+    }
+  } catch (err) {
+    if (errorTarget) {
+      errorTarget.textContent = err.message || 'Could not download prescription PDF. Please try again.';
+      errorTarget.hidden = false;
+    } else {
+      mqShowToast(err.message || 'Could not download prescription PDF.', 'error');
+    }
+  } finally {
+    button.disabled = false;
+    button.textContent = originalText;
+  }
+}
+
+function mqPopulateReadOnlyRxModal(appointment, prescription) {
+  if (!prescription) return;
+
+  const setText = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  };
+
+  setText('rx-modal-doc-name', prescription.doctorName || prescription.doctor || appointment?.doctorName || 'Doctor');
+  setText('rx-modal-doc-dept', prescription.department || prescription.dept || appointment?.dept || 'General Medicine');
+  setText('rx-modal-doc-lic', `Reg. No: ${prescription.regNo || prescription.license || 'MCI-101556'} · Room ${prescription.room || '101'}`);
+  setText('rx-p-name', prescription.patientName || appointment?.patientName || mqGetSession()?.name || 'Patient');
+  setText('rx-p-token', prescription.appointmentId || appointment?.code || '—');
+  setText('rx-p-age', prescription.patientAgeSex || 'Adult');
+  setText('rx-p-date', mqFormatHistoryDate(appointment || { date: String(prescription.issuedAt || '').slice(0, 10) }));
+  setText('rx-p-diag', prescription.diagnosis || 'Clinical examination');
+
+  const modalExtraEl = document.getElementById('rx-modal-extra-fields');
+  if (modalExtraEl) {
+    const extras = Array.isArray(prescription.extraFields) ? prescription.extraFields.filter(f => f && f.value) : [];
+    if (extras.length) {
+      modalExtraEl.innerHTML = extras.map(f => `<span style="margin-right:16px;"><strong>${mqEscapeText(f.label)}:</strong> ${mqEscapeText(f.value)}</span>`).join('');
+      modalExtraEl.style.display = 'block';
+    } else {
+      modalExtraEl.innerHTML = '';
+      modalExtraEl.style.display = 'none';
+    }
+  }
+
+  const investigations = Array.isArray(prescription.investigations)
+    ? prescription.investigations
+    : (Array.isArray(prescription.labs) ? prescription.labs : []);
+  setText('rx-modal-labs', investigations.length ? investigations.join(', ') : 'None indicated at this stage.');
+  setText('rx-modal-advice', prescription.advice || 'Routine clinical advice.');
+  setText('rx-modal-followup', prescription.followUpAfterDays || prescription.followup || 'As required');
+
+  const medsTbody = document.getElementById('rx-modal-meds-list');
+  if (medsTbody) {
+    const meds = Array.isArray(prescription.medicines) ? prescription.medicines : [];
+    medsTbody.innerHTML = meds.length
+      ? meds.map((m, idx) => `
+          <tr style="border-bottom:1px solid var(--palette-f1f5f9); font-size:0.86rem;">
+            <td style="padding:6px; color:var(--palette-64748b);">${idx + 1}</td>
+            <td style="padding:6px; font-weight:700; color:var(--palette-0f172a);">${mqEscapeText(m.name)}</td>
+            <td style="padding:6px;">${mqEscapeText(m.dosage || m.dose || '—')}</td>
+            <td style="padding:6px;"><span style="background:var(--palette-e0f2fe); color:var(--palette-0369a1); padding:2px 6px; border-radius:4px; font-weight:700;">${mqEscapeText(m.frequency || m.freq || '—')}</span></td>
+            <td style="padding:6px;">${mqEscapeText(m.duration || m.dur || '—')}</td>
+            <td style="padding:6px; color:var(--palette-475569);">${mqEscapeText(m.instructions || m.inst || '—')}</td>
+          </tr>
+        `).join('')
+      : '<tr><td colspan="6" style="padding:10px 6px; color:var(--palette-64748b); text-align:center;">No medications prescribed.</td></tr>';
+  }
+}
+
+function mqOpenReadOnlyRxModal(appointment, prescription) {
+  const modal = document.getElementById('rx-modal-overlay');
+  if (!modal || !prescription) return;
+
+  mqPopulateReadOnlyRxModal(appointment, prescription);
+
+  const downloadBtn = document.getElementById('rx-modal-download-btn');
+  if (downloadBtn) {
+    downloadBtn.onclick = () => mqHandleRxPdfDownload(downloadBtn, prescription, null, appointment);
+  }
+
+  modal.classList.add('open');
+  modal.setAttribute('aria-hidden', 'false');
+  document.body.classList.add('rx-modal-open');
+}
+
 function mqCreateHistoryCard(appointment) {
   const card = document.createElement('article');
   card.className = 'panel-card appointment-history-card';
@@ -2461,6 +2924,36 @@ function mqCreateHistoryCard(appointment) {
   time.textContent = `Time slot: ${mqFormatHistoryTime(appointment)}`;
   schedule.append(date, time);
   details.append(token, doctor, department, schedule);
+
+  if (appointment.prescription) {
+    const diag = document.createElement('p');
+    diag.className = 'last-rx-diagnosis';
+    diag.style.fontSize = '0.84rem';
+    diag.textContent = `Diagnosis: ${appointment.prescription.diagnosis || 'Clinical examination'}`;
+
+    const actions = document.createElement('div');
+    actions.className = 'last-rx-actions';
+    actions.style.marginTop = '10px';
+
+    const viewBtn = document.createElement('button');
+    viewBtn.type = 'button';
+    viewBtn.className = 'btn btn-outline btn-sm';
+    viewBtn.textContent = 'View Prescription';
+    viewBtn.addEventListener('click', () => mqOpenReadOnlyRxModal(appointment, appointment.prescription));
+
+    const dlBtn = document.createElement('button');
+    dlBtn.type = 'button';
+    dlBtn.className = 'btn btn-primary btn-sm';
+    dlBtn.textContent = 'Download PDF';
+
+    const errMsg = document.createElement('div');
+    errMsg.className = 'history-rx-error';
+    errMsg.hidden = true;
+
+    dlBtn.addEventListener('click', () => mqHandleRxPdfDownload(dlBtn, appointment.prescription, errMsg, appointment));
+    actions.append(viewBtn, dlBtn, errMsg);
+    details.append(diag, actions);
+  }
 
   const status = mqHistoryStatus(appointment);
   const badge = document.createElement('span');
@@ -2490,15 +2983,103 @@ function mqInitAppointmentHistory() {
   const empty = document.getElementById('history-empty');
   const error = document.getElementById('history-error');
   const retry = document.getElementById('history-retry');
+  const lastRxSection = document.getElementById('last-rx-section');
+
+  // Wire read-only prescription modal close controls
+  const closeReadOnlyModal = () => {
+    const modal = document.getElementById('rx-modal-overlay');
+    if (modal) {
+      modal.classList.remove('open');
+      modal.setAttribute('aria-hidden', 'true');
+    }
+    document.body.classList.remove('rx-modal-open');
+  };
+  ['rx-modal-close', 'rx-modal-close-btn'].forEach(id => {
+    document.getElementById(id)?.addEventListener('click', closeReadOnlyModal);
+  });
+  document.getElementById('rx-modal-overlay')?.addEventListener('click', event => {
+    if (event.target === event.currentTarget) closeReadOnlyModal();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && document.getElementById('rx-modal-overlay')?.classList.contains('open')) {
+      closeReadOnlyModal();
+    }
+  });
+
+  function renderLastAppointmentPrescription(lastAppt) {
+    if (!lastRxSection) return;
+    if (!lastAppt) {
+      lastRxSection.hidden = true;
+      lastRxSection.replaceChildren();
+      return;
+    }
+
+    lastRxSection.hidden = false;
+    const card = document.createElement('div');
+    card.className = 'last-rx-card';
+
+    const meta = document.createElement('div');
+    meta.className = 'last-rx-meta';
+    const eyebrow = document.createElement('div');
+    eyebrow.style.cssText = 'font-size:0.72rem; font-weight:800; text-transform:uppercase; letter-spacing:0.06em; color:var(--teal);';
+    eyebrow.textContent = 'Latest Visit Prescription';
+
+    const title = document.createElement('h3');
+    title.textContent = lastAppt.doctorName || lastAppt.doctor || 'Doctor';
+
+    const sub = document.createElement('p');
+    sub.textContent = `${lastAppt.dept || 'General Medicine'} · ${mqFormatHistoryDate(lastAppt)}`;
+    meta.append(eyebrow, title, sub);
+
+    if (lastAppt.prescription) {
+      const diag = document.createElement('p');
+      diag.className = 'last-rx-diagnosis';
+      diag.textContent = `Diagnosis: ${lastAppt.prescription.diagnosis || 'Clinical examination'}`;
+      meta.append(diag);
+
+      const actions = document.createElement('div');
+      actions.className = 'last-rx-actions';
+
+      const viewBtn = document.createElement('button');
+      viewBtn.type = 'button';
+      viewBtn.className = 'btn btn-outline btn-sm';
+      viewBtn.textContent = 'View Prescription';
+      viewBtn.addEventListener('click', () => mqOpenReadOnlyRxModal(lastAppt, lastAppt.prescription));
+
+      const dlBtn = document.createElement('button');
+      dlBtn.type = 'button';
+      dlBtn.className = 'btn btn-primary btn-sm';
+      dlBtn.textContent = 'Download PDF';
+
+      const errMsg = document.createElement('div');
+      errMsg.className = 'history-rx-error';
+      errMsg.hidden = true;
+
+      dlBtn.addEventListener('click', () => mqHandleRxPdfDownload(dlBtn, lastAppt.prescription, errMsg, lastAppt));
+      actions.append(viewBtn, dlBtn, errMsg);
+      card.append(meta, actions);
+    } else {
+      const note = document.createElement('span');
+      note.className = 'last-rx-empty-note';
+      note.textContent = 'No prescription issued for this visit.';
+      card.append(meta, note);
+    }
+
+    lastRxSection.replaceChildren(card);
+  }
 
   async function loadHistory() {
     loading.hidden = false;
     empty.hidden = true;
     error.hidden = true;
+    if (lastRxSection) lastRxSection.hidden = true;
     historyList.replaceChildren();
 
     try {
-      const appointments = await mqApi.getAppointmentHistory(session.email);
+      const [appointments, lastAppt] = await Promise.all([
+        mqApi.getAppointmentHistory(session.email),
+        mqApi.getLastAppointment(session.email).catch(() => null)
+      ]);
       loading.hidden = true;
 
       if (appointments.length === 0) {
@@ -2507,6 +3088,8 @@ function mqInitAppointmentHistory() {
       }
 
       appointments.sort((a, b) => mqHistoryTimestamp(b) - mqHistoryTimestamp(a));
+      const fallbackLast = appointments.find(a => mqHistoryStatus(a) === 'Completed') || appointments[0];
+      renderLastAppointmentPrescription(lastAppt || fallbackLast);
       historyList.replaceChildren(...appointments.map(mqCreateHistoryCard));
     } catch (requestError) {
       console.error('Unable to load appointment history.', requestError);
@@ -2693,9 +3276,10 @@ function mqInitDashboard() {
     }
   }
 
-  // Patient quick action shortcuts: add Track Token if not present
+  // Patient quick action shortcuts: add Track Token if not present (patients only)
   const headerBtnDiv = document.querySelector('.app-header .container > div > div:last-child');
-  if(headerBtnDiv && !document.getElementById('patient-track-token-cta')) {
+  const currentRole = window.MediQAuth?.getSession()?.role;
+  if(currentRole !== 'doctor' && headerBtnDiv && !document.getElementById('patient-track-token-cta')) {
     const trackBtn = document.createElement('a');
     trackBtn.id = 'patient-track-token-cta';
     trackBtn.href = 'my-token.html';
@@ -2711,6 +3295,10 @@ function mqInitSettings() {
   const form = document.getElementById('settings-form');
   const clearBtn = document.getElementById('btn-clear-session');
   const session = mqGetSession();
+  const role = window.MediQAuth?.getSession()?.role || session?.role;
+  if (role === 'doctor') {
+    document.getElementById('patient-track-token-cta')?.remove();
+  }
   const patientMedicalSettings = document.getElementById('patient-medical-settings');
   if (patientMedicalSettings) {
     patientMedicalSettings.hidden = session?.role !== 'patient';
@@ -2745,17 +3333,19 @@ function mqInitSettings() {
   }
 
   // Role-Aware Quick Navigation Links in Settings Page (Strict Isolation)
-  const quickNavBox = document.querySelector('.panel-card a[href="dashboard.html"]')?.closest('.panel-card');
+  const quickNavBox = document.getElementById('quick-nav-card') ||
+    document.querySelector('.panel-card a[href="dashboard.html"]')?.closest('.panel-card');
   if(quickNavBox) {
-    const navContent = quickNavBox.querySelector('div');
+    const navContent = document.getElementById('quick-nav-links') || quickNavBox.querySelector('div');
+    const role = window.MediQAuth?.getSession()?.role || session?.role;
     if(navContent) {
-      if(session && session.role === 'doctor') {
+      if(role === 'doctor') {
         navContent.innerHTML = `
-          <a href="doctor-dashboard.html" class="btn btn-outline btn-block">Doctor Station (Workstation)</a>
+          <a href="doctor-dashboard.html" class="btn btn-primary btn-block">Doctor Station (Workstation)</a>
           <a href="my-token.html" class="btn btn-outline btn-block">Live OPD Queue</a>
-          <a href="index.html" class="btn btn-ghost btn-block">Back to Home</a>
+          <a href="doctor-dashboard.html#patient-search" class="btn btn-outline btn-block">Patient History / Search</a>
         `;
-      } else if(session && session.role === 'patient') {
+      } else if(role === 'patient') {
         navContent.innerHTML = `
           <a href="dashboard.html" class="btn btn-outline btn-block">Patient Dashboard</a>
           <a href="book-appointment.html" class="btn btn-outline btn-block">Book New Appointment</a>
@@ -2854,7 +3444,12 @@ document.addEventListener('DOMContentLoaded', function() {
   mqInitRegister();
   mqInitLogin();
   mqInitBookAppointment();
-  mqInitMyToken();
+  if (location.pathname.includes('my-token')) {
+    mqInitMyToken();
+    mqApi.getTokens().then(() => mqInitMyToken());
+  } else {
+    mqInitMyToken();
+  }
   mqInitAppointmentHistory();
   mqInitDashboard();
   const patientMedicalSettings = document.getElementById('patient-medical-settings');

@@ -132,11 +132,25 @@
       const role = doctor ? 'doctor' : 'patient';
       const patient = role === 'patient' ? await window.MediQFirebase.ensurePatientRecord(user) : null;
       if (doctor) await window.MediQFirebase.assertDoctorAccount(user);
+      const backendDoctors = role === 'doctor' && window.MediQApi
+        ? await window.MediQApi.getDoctors()
+        : [];
+      const doctorRecord = backendDoctors.find(account =>
+        (account.email && account.email.toLowerCase() === email) ||
+        (account.name && account.name.toLowerCase() === doctor.name.toLowerCase())
+      );
+      if (role === 'doctor' && !doctorRecord) {
+        console.warn(`[MediQ] No backend doctor record found for ${email}.`);
+      }
+      const department = doctorRecord?.department || doctorRecord?.dept || '';
       const destination = window.MediQAuth.login({
         role,
-        name: doctor?.name || user.name || user.displayName || email.split('@')[0],
+        id: doctorRecord?.id || user.uid,
+        name: doctorRecord?.name || doctor?.name || user.name || user.displayName || email.split('@')[0],
         email,
-        uid: user.uid
+        uid: user.uid,
+        department,
+        dept: department
       });
       if (patient?.isNew) {
         window.MediQMedicalProfile.open({
@@ -166,8 +180,8 @@
         'auth/popup-closed-by-user': 'Google sign-in was closed before completion.',
         'auth/popup-blocked': 'Allow pop-ups in your browser to continue with Google.'
       };
-      if (!messages[error.code]) console.error('Firebase sign-in failed:', error);
-      showMessage(messages[error.code] || 'Unable to sign in right now. Please try again.');
+      if (!messages[error?.code]) console.error('Firebase sign-in failed:', error);
+      showMessage(messages[error?.code] || error?.message || 'Unable to sign in right now. Please try again.');
     }
 
     function toggleAccountMode(create) {

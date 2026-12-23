@@ -14,7 +14,40 @@
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
+require('dotenv').config({ path: path.join(__dirname, '.env') });
 const db = require('./database');
+const { generatePrescriptionPdf, formatPrescriptionFilename } = require('./pdf-generator');
+const { sendWhatsAppMessage } = require('./twilio-service');
+
+function getRequester(req) {
+  return {
+    role: String(req.get('x-mediq-role') || '').trim().toLowerCase(),
+    email: String(req.get('x-mediq-email') || '').trim().toLowerCase(),
+    uid: String(req.get('x-mediq-uid') || '').trim().toLowerCase(),
+    doctorId: String(req.get('x-mediq-doctor-id') || '').trim(),
+    doctorName: String(req.get('x-mediq-doctor-name') || '').trim()
+  };
+}
+
+function canAccessPrescription(requester, prescription) {
+  if (!requester.role || !requester.email || !prescription) return false;
+  if (requester.role === 'patient') {
+    const matchesEmail = prescription.patientEmail && prescription.patientEmail.toLowerCase() === requester.email;
+    const matchesUid = requester.uid && prescription.patientId && prescription.patientId.toLowerCase() === requester.uid;
+    return Boolean(matchesEmail || matchesUid);
+  }
+  if (requester.role === 'doctor') {
+    const matchesDocId = requester.doctorId && prescription.doctorId && prescription.doctorId === requester.doctorId;
+    const matchesDocName = requester.doctorName && prescription.doctorName &&
+      prescription.doctorName.toLowerCase() === requester.doctorName.toLowerCase();
+    const docRecord = db.getDoctors().find(d =>
+      (d.email && d.email.toLowerCase() === requester.email) ||
+      (d.name && prescription.doctorName && d.name.toLowerCase() === prescription.doctorName.toLowerCase())
+    );
+    return Boolean(matchesDocId || matchesDocName || (docRecord && docRecord.name.toLowerCase() === prescription.doctorName.toLowerCase()));
+  }
+  return false;
+}
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -280,14 +313,70 @@ app.get('/api/appointments/history', (req, res) => {
     rawDate: appointment.rawDate,
     appointmentTime: appointment.appointmentTime,
     status: appointment.status,
+    prescription: appointment.prescription || null,
     createdAt: appointment.createdAt
   }));
   res.json({ success: true, count: history.length, data: history });
 });
 
+// Patient's most recent completed (or latest) appointment + prescription (read-only)
+app.get('/api/patients/me/appointments/last', (req, res) => {
+  const requester = getRequester(req);
+  const queryEmail = typeof req.query.patientEmail === 'string'
+    ? req.query.patientEmail.trim().toLowerCase()
+    : '';
+  const patientEmail = requester.email || queryEmail;
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(patientEmail)) {
+    return res.status(400).json({ success: false, message: 'A valid patient email is required.' });
+  }
+  if (requester.role === 'patient' && requester.email && queryEmail && requester.email !== queryEmail) {
+    return res.status(403).json({ success: false, message: 'You can only view your own appointments.' });
+  }
+
+  const last = db.getLastAppointmentWithPrescription(patientEmail);
+  if (!last) {
+    return res.json({ success: true, data: null });
+  }
+
+  res.json({
+    success: true,
+    data: {
+      code: last.code,
+      doctor: last.doctor,
+      doctorName: last.doctorName,
+      dept: last.dept,
+      date: last.date,
+      prefDate: last.prefDate,
+      rawDate: last.rawDate,
+      appointmentTime: last.appointmentTime,
+      status: last.status,
+      prescription: last.prescription || null,
+      createdAt: last.createdAt
+    }
+  });
+});
+
 // 11. Get Queue Tokens (Filterable)
 app.get('/api/tokens', (req, res) => {
-  const tokens = db.getTokens(req.query);
+  const requester = getRequester(req);
+  const query = { ...req.query };
+  let tokens = db.getTokens(query);
+  if (requester.role === 'patient') {
+    // Patient ownership is always derived from the logged-in session headers;
+    // ignore any caller-supplied patientEmail query parameter.
+    const email = requester.email;
+    const uid = requester.uid;
+    const name = String(req.get('x-mediq-name') || '').trim().toLowerCase();
+    tokens = tokens.filter(token => {
+      const tokenEmail = String(token.patientEmail || '').trim().toLowerCase();
+      const tokenUid = String(token.patientId || token.patientUid || token.uid || '').trim().toLowerCase();
+      if ((email && tokenEmail === email) || (uid && tokenUid === uid)) return true;
+      // Legacy records without either identifier can only match the exact name.
+      if (tokenEmail || tokenUid || !name) return false;
+      return String(token.patientName || '').trim().toLowerCase() === name;
+    });
+  }
   res.json({ success: true, count: tokens.length, data: tokens });
 });
 
@@ -301,7 +390,7 @@ app.get('/api/tokens/:code', (req, res) => {
 });
 
 // 13. Book an Appointment / Generate Token
-app.post('/api/tokens', (req, res) => {
+app.post('/api/tokens', async (req, res) => {
   const { patientName, doctor } = req.body;
 
   if (!patientName || !doctor) {
@@ -309,6 +398,18 @@ app.post('/api/tokens', (req, res) => {
   }
 
   const token = db.addToken(req.body);
+
+  try {
+    const msgBody = `MediQ Appointment Confirmed!\nToken: ${token.code}\nPatient: ${token.patientName}\nDoctor: ${token.doctorName} (${token.dept})\nDate: ${token.date}${token.appointmentTime ? ` at ${token.appointmentTime}` : ''}`;
+    await sendWhatsAppMessage(token.patientPhone, msgBody, token.code, token.date, token.appointmentTime);
+  } catch (twilioError) {
+    console.error(`WhatsApp notification error for token ${token.code}:`, {
+      code: twilioError.code,
+      message: twilioError.message,
+      moreInfo: twilioError.moreInfo
+    });
+  }
+
   res.status(201).json({ success: true, message: 'Appointment booked & token generated.', token });
 });
 
@@ -398,6 +499,45 @@ app.get('/api/prescriptions', (req, res) => {
   }));
 
   res.json({ success: true, count: prescriptions.length, data: prescriptions });
+});
+
+// 18b. Issue / Update Prescription (Doctor only)
+app.post('/api/prescriptions', (req, res) => {
+  const requester = getRequester(req);
+  if (requester.role === 'patient') {
+    return res.status(403).json({ success: false, message: 'Patients have read-only access to prescriptions.' });
+  }
+
+  const { appointmentId, diagnosis } = req.body || {};
+  if (!appointmentId) {
+    return res.status(400).json({ success: false, message: 'appointmentId is required.' });
+  }
+  const token = db.getTokenByCode(appointmentId);
+  if (!token) {
+    return res.status(404).json({ success: false, message: `Appointment ${appointmentId} not found.` });
+  }
+
+  const saved = db.upsertPrescription(token, { ...req.body, diagnosis: diagnosis || 'Clinical examination' });
+  db.updateToken(token.code, { status: 'Done', prescription: saved });
+  res.status(201).json({ success: true, data: saved });
+});
+
+// 18c. Download Prescription PDF (Owner patient or issuing doctor only)
+app.get('/api/prescriptions/:id/pdf', (req, res) => {
+  const requester = getRequester(req);
+  const prescription = db.getPrescriptionById(req.params.id);
+  if (!prescription) {
+    return res.status(404).json({ success: false, message: 'Prescription not found.' });
+  }
+  if (!canAccessPrescription(requester, prescription)) {
+    return res.status(403).json({ success: false, message: 'Access denied. You are not authorized to access this prescription.' });
+  }
+
+  const pdfBuffer = generatePrescriptionPdf(prescription);
+  const filename = formatPrescriptionFilename(prescription);
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+  res.send(pdfBuffer);
 });
 
 // 19. Hospital OPD Queue Statistics

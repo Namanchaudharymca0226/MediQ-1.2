@@ -87,20 +87,20 @@
       window.location.replace('dashboard.html');
       return false;
     }
-    if (file === 'doctor-dashboard.html' && session.role !== 'doctor') {
+    if (file === 'doctor-dashboard.html' && session?.role !== 'doctor') {
       window.location.replace('dashboard.html');
       return false;
     }
-    if (file === 'dashboard.html' && session.role === 'doctor') {
+    if (file === 'dashboard.html' && session?.role === 'doctor') {
       window.location.replace('doctor-dashboard.html');
       return false;
     }
-    if (file === 'book-appointment.html' && session.role === 'doctor') {
+    if (file === 'book-appointment.html' && session?.role === 'doctor') {
       window.location.replace('doctor-dashboard.html');
       return false;
     }
-    if (file === 'history.html' && session.role !== 'patient') {
-      window.location.replace(session.role === 'doctor' ? 'doctor-dashboard.html' : 'login.html');
+    if (file === 'history.html' && session?.role !== 'patient') {
+      window.location.replace(session?.role === 'doctor' ? 'doctor-dashboard.html' : 'login.html');
       return false;
     }
     return true;

@@ -52,7 +52,6 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
             Call Next Patient
           </button>
-          <a href="my-token.html" class="btn btn-outline btn-sm" id="patient-track-token-cta">Track My Token</a>
         </div>
         <button type="button" class="btn btn-outline btn-sm patient-search-trigger" id="btn-open-patient-search" aria-haspopup="dialog" aria-controls="patientSearchModal">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
@@ -162,24 +161,22 @@
           <div class="prescription-pad">
             <div class="rx-header">
               <span class="rx-symbol">℞</span>
-              <span>Digital Clinical Prescription & Orders</span>
+              <span>Digital Clinical Prescription &amp; Orders</span>
+              <span class="rx-dept-badge" id="rx-dept-badge">General Medicine</span>
             </div>
 
             <!-- Diagnosis -->
-            <div class="field" style="margin-bottom:14px;">
+            <div class="field" style="margin-bottom:10px;">
               <label for="rx-diagnosis">Provisional Clinical Diagnosis</label>
-              <input type="text" id="rx-diagnosis" value="Acute Upper Respiratory Tract Infection (URTI) with mild pyrexia" placeholder="Enter diagnosis or click quick tags below">
+              <input type="text" id="rx-diagnosis" value="" placeholder="Enter diagnosis or click quick tags below">
             </div>
 
-            <!-- Quick Diagnosis Chips -->
-            <div class="quick-chips-row">
-              <button type="button" class="quick-chip" onclick="document.getElementById('rx-diagnosis').value='Acute Viral Pharyngitis / URTI'">Viral Pharyngitis</button>
-              <button type="button" class="quick-chip" onclick="document.getElementById('rx-diagnosis').value='Hypertension Stage 1, routine follow-up'">Hypertension</button>
-              <button type="button" class="quick-chip" onclick="document.getElementById('rx-diagnosis').value='Acute Gastroenteritis with moderate dehydration'">Gastroenteritis</button>
-              <button type="button" class="quick-chip" onclick="document.getElementById('rx-diagnosis').value='Type 2 Diabetes Mellitus, glycemic review'">Type 2 Diabetes</button>
-              <button type="button" class="quick-chip" onclick="document.getElementById('rx-diagnosis').value='Allergic Rhinitis & Sinusitis'">Allergic Rhinitis</button>
-              <button type="button" class="quick-chip" onclick="document.getElementById('rx-diagnosis').value='Musculoskeletal Lumbago / Lower Back Strain'">Lumbar Strain</button>
-            </div>
+            <!-- Quick Diagnosis Chips (rendered dynamically by template) -->
+            <div class="quick-chips-row" id="rx-diagnosis-chips"></div>
+
+            <!-- Specialty-Specific Extra Fields -->
+            <div id="rx-extra-fields" class="rx-extra-fields" hidden></div>
+            <div id="rx-extra-error" class="rx-inline-error" role="alert" hidden></div>
 
             <!-- Prescribed Medications Table -->
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
@@ -187,15 +184,9 @@
               <button type="button" class="btn btn-ghost btn-sm" id="btn-add-med-row" style="font-size:0.78rem; padding:4px 10px;">+ Add Custom Medicine</button>
             </div>
 
-            <!-- Quick Add Medication Tags -->
-            <div class="quick-chips-row" style="margin-bottom:10px;">
-              <span style="font-size:0.74rem; color:var(--slate); align-self:center;">Quick Add:</span>
-              <button type="button" class="quick-chip" onclick="mqAddMedicineRow('Paracetamol', '650 mg', '1-0-1', '5 days', 'After meals')">+ Paracetamol 650mg</button>
-              <button type="button" class="quick-chip" onclick="mqAddMedicineRow('Amoxicillin + Clav', '625 mg', '1-0-1', '5 days', 'After meals')">+ Augmentin 625mg</button>
-              <button type="button" class="quick-chip" onclick="mqAddMedicineRow('Pantoprazole', '40 mg', '1-0-0', '7 days', 'Before breakfast')">+ Pan 40mg</button>
-              <button type="button" class="quick-chip" onclick="mqAddMedicineRow('Cetirizine', '10 mg', '0-0-1', '5 days', 'Bedtime')">+ Cetirizine 10mg</button>
-              <button type="button" class="quick-chip" onclick="mqAddMedicineRow('Azithromycin', '500 mg', '1-0-0', '3 days', '1 hr before meals')">+ Azithromycin 500mg</button>
-            </div>
+            <!-- Quick Add Medication Tags (rendered dynamically by template) -->
+            <div class="quick-chips-row" id="rx-quick-meds" style="margin-bottom:10px;"></div>
+            <div id="rx-peds-warning" class="rx-peds-warning" role="status" hidden>Confirm dose with child's weight before issuing</div>
 
             <div class="table-responsive">
               <table class="meds-table" id="rx-meds-table" style="min-width:540px;">
@@ -209,70 +200,33 @@
                     <th style="width:5%;"></th>
                   </tr>
                 </thead>
-                <tbody id="rx-meds-body">
-                  <tr>
-                    <td><input type="text" value="Tab. Paracetamol" class="rx-m-name" placeholder="Medicine"></td>
-                    <td><input type="text" value="650 mg" class="rx-m-dose" placeholder="Dosage"></td>
-                    <td>
-                      <select class="rx-m-freq">
-                        <option value="1-0-1" selected>1-0-1 (Twice daily)</option>
-                        <option value="1-1-1">1-1-1 (Thrice daily)</option>
-                        <option value="1-0-0">1-0-0 (Morning only)</option>
-                        <option value="0-0-1">0-0-1 (Night only)</option>
-                        <option value="SOS">SOS (As needed)</option>
-                      </select>
-                    </td>
-                    <td><input type="text" value="5 days" class="rx-m-dur" placeholder="Days"></td>
-                    <td><input type="text" value="After food" class="rx-m-inst" placeholder="Instructions"></td>
-                    <td><button type="button" class="btn-del-med" onclick="this.closest('tr').remove()" title="Delete">✕</button></td>
-                  </tr>
-                  <tr>
-                    <td><input type="text" value="Cap. Amoxicillin + Clav" class="rx-m-name" placeholder="Medicine"></td>
-                    <td><input type="text" value="625 mg" class="rx-m-dose" placeholder="Dosage"></td>
-                    <td>
-                      <select class="rx-m-freq">
-                        <option value="1-0-1" selected>1-0-1 (Twice daily)</option>
-                        <option value="1-1-1">1-1-1 (Thrice daily)</option>
-                        <option value="1-0-0">1-0-0 (Morning only)</option>
-                        <option value="0-0-1">0-0-1 (Night only)</option>
-                      </select>
-                    </td>
-                    <td><input type="text" value="5 days" class="rx-m-dur" placeholder="Days"></td>
-                    <td><input type="text" value="After food" class="rx-m-inst" placeholder="Instructions"></td>
-                    <td><button type="button" class="btn-del-med" onclick="this.closest('tr').remove()" title="Delete">✕</button></td>
-                  </tr>
-                </tbody>
+                <tbody id="rx-meds-body"></tbody>
               </table>
             </div>
+            <p class="rx-safety-note">Suggested medicines are shortcuts only. Doctor must verify dose, duration, and patient allergies before issuing.</p>
 
-            <!-- Recommended Lab Tests -->
+            <!-- Recommended Lab Tests (rendered dynamically by template) -->
             <div style="margin-top:16px;">
-              <label style="font-size:0.82rem; font-weight:700; color:var(--ink); display:block; margin-bottom:8px;">Diagnostic Investigations & Lab Orders (Optional)</label>
-              <div style="display:flex; flex-wrap:wrap; gap:12px; font-size:0.84rem; color:var(--slate);">
-                <label class="checkbox-row"><input type="checkbox" id="lab-cbc" checked> Complete Blood Count (CBC)</label>
-                <label class="checkbox-row"><input type="checkbox" id="lab-fbs"> Fasting Blood Sugar</label>
-                <label class="checkbox-row"><input type="checkbox" id="lab-lipid"> Lipid Panel</label>
-                <label class="checkbox-row"><input type="checkbox" id="lab-xray"> Chest X-Ray PA View</label>
-                <label class="checkbox-row"><input type="checkbox" id="lab-ecg"> 12-Lead ECG</label>
-                <label class="checkbox-row"><input type="checkbox" id="lab-lft"> Liver Function Test (LFT)</label>
-              </div>
+              <label style="font-size:0.82rem; font-weight:700; color:var(--ink); display:block; margin-bottom:8px;">Diagnostic Investigations &amp; Lab Orders (Optional)</label>
+              <div id="rx-investigations-list" style="display:flex; flex-wrap:wrap; gap:12px; font-size:0.84rem; color:var(--slate);"></div>
             </div>
 
             <!-- Doctor Notes & Advice -->
             <div class="field" style="margin-top:16px; margin-bottom:14px;">
-              <label for="rx-advice">Doctor's Clinical Advice & Lifestyle Guidance</label>
-              <textarea id="rx-advice" rows="2" placeholder="Diet, hydration, activity restrictions, warning signs...">Hydrate adequately (>2.5L/day), warm saline gargles thrice daily, rest for 3 days. Return to emergency if breathlessness develops.</textarea>
+              <label for="rx-advice">Doctor's Clinical Advice &amp; Lifestyle Guidance</label>
+              <textarea id="rx-advice" rows="2" placeholder="Diet, hydration, activity restrictions, warning signs..."></textarea>
             </div>
 
             <!-- Follow-up -->
             <div style="display:flex; align-items:center; gap:12px; margin-bottom:20px;">
               <label style="font-size:0.82rem; font-weight:700; color:var(--ink);">Recommended Follow-Up:</label>
-              <select id="rx-followup" class="queue-filter-select" style="max-width:180px;">
-                <option value="5 days">After 5 days</option>
-                <option value="7 days">After 7 days</option>
-                <option value="14 days">After 2 weeks</option>
-                <option value="1 month">After 1 month</option>
-                <option value="SOS">SOS / As required</option>
+              <select id="rx-followup" class="queue-filter-select" style="max-width:190px;">
+                <option value="After 3 days">After 3 days</option>
+                <option value="After 5 days">After 5 days</option>
+                <option value="After 7 days">After 7 days</option>
+                <option value="After 15 days">After 15 days</option>
+                <option value="After 1 month">After 1 month</option>
+                <option value="SOS / As required">SOS / As required</option>
               </select>
             </div>
 
@@ -419,7 +373,7 @@
 
 <!-- ===== Digital Prescription Print Preview Modal ===== -->
 <div class="modal-overlay" id="rx-modal-overlay">
-  <div class="modal-card rx-modal-card" style="max-width:680px; background:var(--palette-fff); color:var(--palette-0f172a);">
+  <div class="modal-card rx-modal-card" style="background:var(--palette-fff); color:var(--palette-0f172a);">
     <div class="rx-modal-header" style="padding:16px 20px; background:var(--palette-0f766e); color:var(--palette-fff); display:flex; justify-content:space-between; align-items:center;">
       <strong style="font-size:1.1rem; display:flex; align-items:center; gap:8px;">
         <span style="font-size:1.3rem;">℞</span> Official Digital Prescription
@@ -454,6 +408,8 @@
         <div style="font-size:0.75rem; font-weight:700; color:var(--palette-64748b); text-transform:uppercase;">Diagnosis:</div>
         <div id="rx-p-diag" style="font-size:1rem; font-weight:700; color:var(--palette-0f172a);">Acute Upper Respiratory Tract Infection</div>
       </div>
+
+      <div id="rx-modal-extra-fields" style="margin-bottom:14px; display:none; font-size:0.84rem; color:var(--palette-1e293b); background:var(--palette-f8fafc); padding:8px 12px; border-radius:6px;"></div>
 
       <table style="width:100%; border-collapse:collapse; margin-bottom:20px;">
         <thead>
@@ -496,9 +452,9 @@
     <!-- Modal Actions -->
     <div class="rx-modal-actions" style="padding:16px 24px; background:var(--palette-f8fafc); border-top:1px solid var(--palette-e2e8f0); display:flex; justify-content:flex-end; gap:12px;">
       <button type="button" class="btn btn-ghost btn-sm" id="rx-modal-close-btn" style="color:var(--palette-475569);">Cancel</button>
-      <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-        Print / Save PDF
+      <button type="button" class="btn btn-primary btn-sm" id="rx-print-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Download PDF
       </button>
     </div>
   </div>
@@ -566,8 +522,10 @@
   </div>
 </footer>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <script src="auth.js"></script>
 <script type="module" src="firebase-client.js"></script>
+<script src="js/prescriptionTemplates.js"></script>
 <script src="script.js"></script>
 </body>
 </html>

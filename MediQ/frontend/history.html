@@ -67,10 +67,94 @@
         <a href="book-appointment.html" class="btn btn-primary">Book Appointment</a>
       </div>
 
+      <div id="last-rx-section" hidden></div>
+
       <div id="history-list" class="appointment-history-list"></div>
     </section>
   </div>
 </main>
+
+<!-- Read-Only Digital Prescription Modal -->
+<div class="modal-overlay" id="rx-modal-overlay" aria-hidden="true">
+  <div class="modal-card rx-modal-card" role="dialog" aria-modal="true" aria-labelledby="rx-modal-title" style="background:var(--palette-fff); color:var(--palette-0f172a);">
+    <div class="rx-modal-header" style="padding:16px 20px; background:var(--palette-0f766e); color:var(--palette-fff); display:flex; justify-content:space-between; align-items:center;">
+      <strong id="rx-modal-title" style="font-size:1.1rem; display:flex; align-items:center; gap:8px;">
+        <span style="font-size:1.3rem;">℞</span> Official Digital Prescription
+      </strong>
+      <button type="button" class="btn-ghost" id="rx-modal-close" style="color:var(--palette-fff); border:none; padding:4px 8px; cursor:pointer;">✕ Close</button>
+    </div>
+
+    <div class="modal-body rx-modal-body">
+      <div class="rx-letterhead" id="rx-printable-content">
+        <div class="rx-letterhead-header">
+          <div>
+            <div class="rx-hospital-name">MEDI-QUEUE ADVANCED HOSPITAL</div>
+            <div style="font-size:0.8rem; color:var(--palette-64748b);">NABH Accredited Multi-Speciality Outpatient Center</div>
+            <div style="font-size:0.76rem; color:var(--palette-94a3b8);">104 Health Boulevard, Metro Medical District · Phone: (022) 2490-8800</div>
+          </div>
+          <div class="rx-doctor-info">
+            <div style="font-weight:800; font-size:1.05rem; color:var(--palette-0f172a);" id="rx-modal-doc-name">—</div>
+            <div style="color:var(--palette-0f766e); font-weight:600;" id="rx-modal-doc-dept">—</div>
+            <div style="font-size:0.76rem; color:var(--palette-64748b);" id="rx-modal-doc-lic">—</div>
+          </div>
+        </div>
+
+        <div class="rx-patient-bar">
+          <div><strong>Patient:</strong> <span id="rx-p-name">—</span></div>
+          <div><strong>Token:</strong> <span id="rx-p-token" style="font-family:monospace; font-weight:800; color:var(--palette-0f766e);">—</span></div>
+          <div><strong>Age/Sex:</strong> <span id="rx-p-age">—</span></div>
+          <div><strong>Date:</strong> <span id="rx-p-date">—</span></div>
+        </div>
+
+        <div style="margin-bottom:16px;">
+          <div style="font-size:0.75rem; font-weight:700; color:var(--palette-64748b); text-transform:uppercase;">Diagnosis:</div>
+          <div id="rx-p-diag" style="font-size:1rem; font-weight:700; color:var(--palette-0f172a);">—</div>
+        </div>
+
+        <div id="rx-modal-extra-fields" style="margin-bottom:14px; display:none; font-size:0.84rem; color:var(--palette-1e293b); background:var(--palette-f8fafc); padding:8px 12px; border-radius:6px;"></div>
+
+        <table style="width:100%; border-collapse:collapse; margin-bottom:20px;">
+          <thead>
+            <tr style="border-bottom:1.5px solid var(--palette-cbd5e1); text-align:left; font-size:0.75rem; color:var(--palette-64748b);">
+              <th style="padding:6px;">#</th>
+              <th style="padding:6px;">Medicine Name</th>
+              <th style="padding:6px;">Dosage</th>
+              <th style="padding:6px;">Frequency</th>
+              <th style="padding:6px;">Duration</th>
+              <th style="padding:6px;">Instructions</th>
+            </tr>
+          </thead>
+          <tbody id="rx-modal-meds-list"></tbody>
+        </table>
+
+        <div style="margin-bottom:16px;">
+          <div style="font-size:0.75rem; font-weight:700; color:var(--palette-64748b); text-transform:uppercase;">Investigations Ordered:</div>
+          <div id="rx-modal-labs" style="font-size:0.86rem; color:var(--palette-1e293b);">—</div>
+        </div>
+
+        <div style="margin-bottom:16px;">
+          <div style="font-size:0.75rem; font-weight:700; color:var(--palette-64748b); text-transform:uppercase;">Doctor's Advice:</div>
+          <div id="rx-modal-advice" style="font-size:0.86rem; color:var(--palette-334155); line-height:1.5;">—</div>
+        </div>
+
+        <div class="rx-signature-row">
+          <div>
+            <span style="font-size:0.78rem; color:var(--palette-64748b);">Follow-up: <strong id="rx-modal-followup" style="color:var(--palette-0f172a);">—</strong></span>
+          </div>
+          <div style="text-align:center;">
+            <div style="font-family:'Courier New', monospace; font-size:1.1rem; color:var(--palette-0f766e); font-weight:700;">[DIGITALLY SIGNED]</div>
+            <div style="border-top:1px solid var(--palette-94a3b8); width:160px; margin-top:4px; font-size:0.74rem; color:var(--palette-64748b);">Treating Physician</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="rx-modal-actions" style="padding:16px 24px; background:var(--palette-f8fafc); border-top:1px solid var(--palette-e2e8f0); display:flex; justify-content:flex-end; gap:12px;">
+      <button type="button" class="btn btn-ghost btn-sm" id="rx-modal-close-btn" style="color:var(--palette-475569);">Close</button>
+      <button type="button" class="btn btn-primary btn-sm" id="rx-modal-download-btn">Download PDF</button>
+    </div>
+  </div>
+</div>
 
 <footer>
   <div class="container">
@@ -81,6 +165,7 @@
   </div>
 </footer>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <script src="auth.js"></script>
 <script type="module" src="firebase-client.js"></script>
 <script src="script.js"></script>

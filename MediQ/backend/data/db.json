@@ -282,7 +282,7 @@
       "dept": "Cardiology",
       "date": "18 Nov 2026",
       "prefDate": "18 Nov 2026",
-      "status": "Waiting",
+      "status": "Done",
       "reason": "Mild chest tightness upon climbing stairs",
       "priority": "Urgent",
       "vitals": {
@@ -490,7 +490,140 @@
       "prefDate": "22 Dec 2026",
       "rawDate": "2026-12-22",
       "reason": "Routine check up",
-      "status": "In Consultation",
+      "status": "Done",
+      "priority": "Normal",
+      "vitals": {
+        "age": "28",
+        "gender": "Adult",
+        "blood": "O+",
+        "bp": "120/80",
+        "spo2": "99%"
+      },
+      "prescription": {
+        "doctor": "Dr. Rohan Verma",
+        "dept": "General Medicine",
+        "room": "101",
+        "license": "MCI-101556",
+        "diagnosis": "Routine check up",
+        "medicines": [
+          {
+            "name": "Tab. Paracetamol",
+            "dose": "650 mg",
+            "freq": "1-0-1",
+            "dur": "5 days",
+            "inst": "After food"
+          },
+          {
+            "name": "Cap. Amoxicillin + Clav",
+            "dose": "625 mg",
+            "freq": "1-0-1",
+            "dur": "5 days",
+            "inst": "After food"
+          }
+        ],
+        "labs": [
+          "Complete Blood Count (CBC)"
+        ],
+        "advice": "Hydrate adequately (>2.5L/day), warm saline gargles thrice daily, rest for 3 days. Return to emergency if breathlessness develops.",
+        "followup": "5 days",
+        "date": "23 Dec 2026"
+      },
+      "createdAt": "2026-12-22T13:44:35.200Z"
+    },
+    {
+      "code": "G-244",
+      "patientName": "NAMAN CHAUDHARY",
+      "patientPhone": "9876543210",
+      "patientEmail": "2628mca0226@kiet.edu",
+      "doctor": "Dr. Rohan Verma",
+      "doctorName": "Dr. Rohan Verma",
+      "dept": "General Medicine",
+      "date": "23 Dec 2026",
+      "prefDate": "23 Dec 2026",
+      "rawDate": "2026-12-23",
+      "appointmentTime": "11:30",
+      "reason": "Follow Up",
+      "status": "Done",
+      "priority": "Normal",
+      "vitals": {
+        "age": "28",
+        "gender": "Adult",
+        "blood": "O+",
+        "bp": "120/80",
+        "spo2": "99%"
+      },
+      "prescription": {
+        "doctor": "Dr. Rohan Verma",
+        "doctorName": "Dr. Rohan Verma",
+        "doctorId": "DR-004",
+        "dept": "General Medicine",
+        "department": "General Medicine",
+        "room": "101",
+        "license": "MCI-101556",
+        "regNo": "MCI-101556",
+        "diagnosis": "Type 2 Diabetes Mellitus, glycemic review",
+        "medicines": [
+          {
+            "name": "Tab. Paracetamol",
+            "dose": "650 mg",
+            "freq": "1-0-1",
+            "dur": "5 days",
+            "inst": "After food"
+          },
+          {
+            "name": "Cap. Amoxicillin + Clav",
+            "dose": "625 mg",
+            "freq": "1-0-1",
+            "dur": "5 days",
+            "inst": "After food"
+          },
+          {
+            "name": "Pantoprazole",
+            "dose": "40 mg",
+            "freq": "1-0-0",
+            "dur": "7 days",
+            "inst": "Before breakfast"
+          },
+          {
+            "name": "Azithromycin",
+            "dose": "500 mg",
+            "freq": "1-0-0",
+            "dur": "3 days",
+            "inst": "1 hr before meals"
+          }
+        ],
+        "labs": [
+          "Complete Blood Count (CBC)",
+          "Fasting Blood Sugar",
+          "Lipid Panel"
+        ],
+        "investigations": [
+          "Complete Blood Count (CBC)",
+          "Fasting Blood Sugar",
+          "Lipid Panel"
+        ],
+        "advice": "Hydrate adequately (>2.5L/day), warm saline gargles thrice daily, rest for 3 days. Return to emergency if breathlessness develops.",
+        "followup": "5 days",
+        "followUpAfterDays": "5 days",
+        "date": "23 Dec 2026",
+        "issuedAt": "2026-12-23T11:32:52.955Z"
+      },
+      "createdAt": "2026-12-23T11:31:43.750Z"
+    },
+    {
+      "code": "G-245",
+      "patientName": "NAMAN CHAUDHARY",
+      "patientPhone": "9760542350",
+      "patientEmail": "2628mca0226@kiet.edu",
+      "doctor": "Dr. Rohan Verma",
+      "doctorName": "Dr. Rohan Verma",
+      "dept": "General Medicine",
+      "date": "23 Dec 2026",
+      "prefDate": "23 Dec 2026",
+      "rawDate": "2026-12-23",
+      "appointmentTime": "10:30",
+      "reason": "Follow Up",
+      "status": "Cancelled",
       "priority": "Normal",
       "vitals": {
         "age": "28",
@@ -500,7 +633,270 @@
         "spo2": "99%"
       },
       "prescription": null,
-      "createdAt": "2026-12-22T13:44:35.200Z"
+      "createdAt": "2026-12-23T11:47:50.717Z"
+    },
+    {
+      "code": "G-246",
+      "patientName": "NAMAN CHAUDHARY",
+      "patientPhone": "9760542350",
+      "patientEmail": "2628mca0226@kiet.edu",
+      "doctor": "Dr. Rohan Verma",
+      "doctorName": "Dr. Rohan Verma",
+      "dept": "General Medicine",
+      "date": "23 Dec 2026",
+      "prefDate": "23 Dec 2026",
+      "rawDate": "2026-12-23",
+      "appointmentTime": "10:30",
+      "reason": "Follow up",
+      "status": "Cancelled",
+      "priority": "Normal",
+      "vitals": {
+        "age": "28",
+        "gender": "Adult",
+        "blood": "O+",
+        "bp": "120/80",
+        "spo2": "99%"
+      },
+      "prescription": null,
+      "createdAt": "2026-12-23T11:54:48.896Z"
+    },
+    {
+      "code": "G-247",
+      "patientName": "NAMAN CHAUDHARY",
+      "patientPhone": "9760542350",
+      "patientEmail": "2628mca0226@kiet.edu",
+      "doctor": "Dr. Rohan Verma",
+      "doctorName": "Dr. Rohan Verma",
+      "dept": "General Medicine",
+      "date": "24 Dec 2026",
+      "prefDate": "24 Dec 2026",
+      "rawDate": "2026-12-24",
+      "appointmentTime": "15:30",
+      "reason": "Follow up",
+      "status": "Cancelled",
+      "priority": "Normal",
+      "vitals": {
+        "age": "28",
+        "gender": "Adult",
+        "blood": "O+",
+        "bp": "120/80",
+        "spo2": "99%"
+      },
+      "prescription": null,
+      "createdAt": "2026-12-23T11:55:22.227Z"
+    },
+    {
+      "code": "G-248",
+      "patientName": "NAMAN CHAUDHARY",
+      "patientPhone": "9760542350",
+      "patientEmail": "2628mca0226@kiet.edu",
+      "doctor": "Dr. Rohan Verma",
+      "doctorName": "Dr. Rohan Verma",
+      "dept": "General Medicine",
+      "date": "24 Dec 2026",
+      "prefDate": "24 Dec 2026",
+      "rawDate": "2026-12-24",
+      "appointmentTime": "14:30",
+      "reason": "Follow Up",
+      "status": "Cancelled",
+      "priority": "Normal",
+      "vitals": {
+        "age": "28",
+        "gender": "Adult",
+        "blood": "O+",
+        "bp": "120/80",
+        "spo2": "99%"
+      },
+      "prescription": null,
+      "createdAt": "2026-12-23T12:07:15.264Z"
+    },
+    {
+      "code": "D-249",
+      "patientName": "NAMAN CHAUDHARY",
+      "patientPhone": "9760542350",
+      "patientEmail": "2628mca0226@kiet.edu",
+      "doctor": "Dr. Nisha Pillai",
+      "doctorName": "Dr. Nisha Pillai",
+      "dept": "Dermatology",
+      "date": "24 Dec 2026",
+      "prefDate": "24 Dec 2026",
+      "rawDate": "2026-12-24",
+      "appointmentTime": "14:30",
+      "reason": "Follow Up",
+      "status": "Done",
+      "priority": "Normal",
+      "vitals": {
+        "age": "28",
+        "gender": "Adult",
+        "blood": "O+",
+        "bp": "120/80",
+        "spo2": "99%"
+      },
+      "prescription": {
+        "doctor": "Dr. Nisha Pillai",
+        "doctorName": "Dr. Nisha Pillai",
+        "doctorId": "DR-005",
+        "dept": "Dermatology",
+        "department": "Dermatology",
+        "room": "210",
+        "license": "MCI-210341",
+        "regNo": "MCI-210341",
+        "diagnosis": "Follow Up",
+        "extraFields": [],
+        "medicines": [],
+        "labs": [],
+        "investigations": [],
+        "advice": "Use a non-comedogenic moisturizer and sunscreen SPF 30+ daily. Avoid picking or squeezing lesions. Do not stop topical steroids suddenly. Keep affected area clean and dry. Review if no improvement in 4 weeks.",
+        "followup": "After 15 days",
+        "followUpAfterDays": "After 15 days",
+        "date": "23 Dec 2026",
+        "issuedAt": "2026-12-23T12:31:31.341Z"
+      },
+      "createdAt": "2026-12-23T12:15:06.736Z"
+    },
+    {
+      "code": "C-250",
+      "patientName": "NAMAN CHAUDHARY",
+      "patientPhone": "9876543210",
+      "patientEmail": "2628mca0226@kiet.edu",
+      "doctor": "Dr. Anjali Rao",
+      "doctorName": "Dr. Anjali Rao",
+      "dept": "Cardiology",
+      "date": "23 Dec 2026",
+      "prefDate": "23 Dec 2026",
+      "rawDate": "2026-12-23",
+      "appointmentTime": "14:03",
+      "reason": "Follow Up",
+      "status": "Done",
+      "priority": "Normal",
+      "vitals": {
+        "age": "28",
+        "gender": "Adult",
+        "blood": "O+",
+        "bp": "120/80",
+        "spo2": "99%"
+      },
+      "prescription": {
+        "doctor": "Dr. Anjali Rao",
+        "doctorName": "Dr. Anjali Rao",
+        "doctorId": "DR-001",
+        "dept": "Cardiology",
+        "department": "Cardiology",
+        "room": "204",
+        "license": "MCI-204831",
+        "regNo": "MCI-204831",
+        "diagnosis": "Follow Up",
+        "extraFields": [],
+        "medicines": [],
+        "labs": [],
+        "investigations": [],
+        "advice": "Low salt diet (<5g/day), 30 minutes of brisk walking daily, avoid smoking and alcohol. Monitor BP daily and maintain a log. Seek emergency care immediately for chest pain, breathlessness, or fainting.",
+        "followup": "After 15 days",
+        "followUpAfterDays": "After 15 days",
+        "date": "23 Dec 2026",
+        "issuedAt": "2026-12-23T12:32:11.884Z"
+      },
+      "createdAt": "2026-12-23T12:28:55.841Z"
+    },
+    {
+      "code": "O-251",
+      "patientName": "NAMAN CHAUDHARY",
+      "patientPhone": "9876543210",
+      "patientEmail": "2628mca0226@kiet.edu",
+      "doctor": "Dr. Sameer Khanna",
+      "doctorName": "Dr. Sameer Khanna",
+      "dept": "Orthopaedics",
+      "date": "23 Dec 2026",
+      "prefDate": "23 Dec 2026",
+      "rawDate": "2026-12-23",
+      "appointmentTime": "14:03",
+      "reason": "Follow Up",
+      "status": "Waiting",
+      "priority": "Normal",
+      "vitals": {
+        "age": "28",
+        "gender": "Adult",
+        "blood": "O+",
+        "bp": "120/80",
+        "spo2": "99%"
+      },
+      "prescription": null,
+      "createdAt": "2026-12-23T12:28:59.549Z"
+    },
+    {
+      "code": "P-252",
+      "patientName": "NAMAN CHAUDHARY",
+      "patientPhone": "9876543210",
+      "patientEmail": "2628mca0226@kiet.edu",
+      "doctor": "Dr. Meera Iyer",
+      "doctorName": "Dr. Meera Iyer",
+      "dept": "Pediatrics",
+      "date": "23 Dec 2026",
+      "prefDate": "23 Dec 2026",
+      "rawDate": "2026-12-23",
+      "appointmentTime": "14:03",
+      "reason": "Follow Up",
+      "status": "Waiting",
+      "priority": "Normal",
+      "vitals": {
+        "age": "28",
+        "gender": "Adult",
+        "blood": "O+",
+        "bp": "120/80",
+        "spo2": "99%"
+      },
+      "prescription": null,
+      "createdAt": "2026-12-23T12:29:02.013Z"
+    },
+    {
+      "code": "N-253",
+      "patientName": "NAMAN CHAUDHARY",
+      "patientPhone": "9876543210",
+      "patientEmail": "2628mca0226@kiet.edu",
+      "doctor": "Dr. Arjun Kapoor",
+      "doctorName": "Dr. Arjun Kapoor",
+      "dept": "Neurology",
+      "date": "23 Dec 2026",
+      "prefDate": "23 Dec 2026",
+      "rawDate": "2026-12-23",
+      "appointmentTime": "14:03",
+      "reason": "Follow Up",
+      "status": "Waiting",
+      "priority": "Normal",
+      "vitals": {
+        "age": "28",
+        "gender": "Adult",
+        "blood": "O+",
+        "bp": "120/80",
+        "spo2": "99%"
+      },
+      "prescription": null,
+      "createdAt": "2026-12-23T12:29:06.005Z"
+    },
+    {
+      "code": "N-254",
+      "patientName": "NAMAN CHAUDHARY",
+      "patientPhone": "9876543210",
+      "patientEmail": "2628mca0226@kiet.edu",
+      "doctor": "Dr. Arjun Kapoor",
+      "doctorName": "Dr. Arjun Kapoor",
+      "dept": "Neurology",
+      "date": "23 Dec 2026",
+      "prefDate": "23 Dec 2026",
+      "rawDate": "2026-12-23",
+      "appointmentTime": "14:03",
+      "reason": "Follow Up",
+      "status": "Waiting",
+      "priority": "Normal",
+      "vitals": {
+        "age": "28",
+        "gender": "Adult",
+        "blood": "O+",
+        "bp": "120/80",
+        "spo2": "99%"
+      },
+      "prescription": null,
+      "createdAt": "2026-12-23T12:30:39.925Z"
     }
   ],
   "audit_logs": [
@@ -599,6 +995,302 @@
       "event": "TOKEN_UPDATED",
       "details": "Token G-242 updated. Status: In Consultation",
       "timestamp": "2026-12-23T06:08:42.998Z"
+    },
+    {
+      "id": 17,
+      "event": "TOKEN_CREATED",
+      "details": "Token G-244 booked for NAMAN CHAUDHARY with Dr. Rohan Verma",
+      "timestamp": "2026-12-23T11:31:43.813Z"
+    },
+    {
+      "id": 18,
+      "event": "TOKEN_UPDATED",
+      "details": "Token G-244 updated. Status: In Consultation",
+      "timestamp": "2026-12-23T11:32:31.771Z"
+    },
+    {
+      "id": 19,
+      "event": "TOKEN_CREATED",
+      "details": "Token G-246 booked for NAMAN CHAUDHARY with Dr. Rohan Verma",
+      "timestamp": "2026-12-23T11:54:48.957Z"
+    },
+    {
+      "id": 20,
+      "event": "TOKEN_CREATED",
+      "details": "Token G-248 booked for NAMAN CHAUDHARY with Dr. Rohan Verma",
+      "timestamp": "2026-12-23T12:07:15.343Z"
+    },
+    {
+      "id": 21,
+      "event": "TOKEN_CREATED",
+      "details": "Token D-249 booked for NAMAN CHAUDHARY with Dr. Nisha Pillai",
+      "timestamp": "2026-12-23T12:15:06.778Z"
+    },
+    {
+      "id": 22,
+      "event": "TOKEN_UPDATED",
+      "details": "Token D-249 updated. Status: In Consultation",
+      "timestamp": "2026-12-23T12:16:14.778Z"
+    },
+    {
+      "id": 23,
+      "event": "TOKEN_CREATED",
+      "details": "Token C-250 booked for NAMAN CHAUDHARY with Dr. Anjali Rao",
+      "timestamp": "2026-12-23T12:28:55.888Z"
+    },
+    {
+      "id": 24,
+      "event": "TOKEN_CREATED",
+      "details": "Token O-251 booked for NAMAN CHAUDHARY with Dr. Sameer Khanna",
+      "timestamp": "2026-12-23T12:28:59.612Z"
+    },
+    {
+      "id": 25,
+      "event": "TOKEN_CREATED",
+      "details": "Token P-252 booked for NAMAN CHAUDHARY with Dr. Meera Iyer",
+      "timestamp": "2026-12-23T12:29:02.071Z"
+    },
+    {
+      "id": 26,
+      "event": "TOKEN_CREATED",
+      "details": "Token N-253 booked for NAMAN CHAUDHARY with Dr. Arjun Kapoor",
+      "timestamp": "2026-12-23T12:29:06.063Z"
+    },
+    {
+      "id": 27,
+      "event": "TOKEN_CREATED",
+      "details": "Token N-254 booked for NAMAN CHAUDHARY with Dr. Arjun Kapoor",
+      "timestamp": "2026-12-23T12:30:39.991Z"
+    },
+    {
+      "id": 28,
+      "event": "TOKEN_UPDATED",
+      "details": "Token G-245 updated. Status: In Consultation",
+      "timestamp": "2026-12-23T12:30:51.895Z"
+    },
+    {
+      "id": 29,
+      "event": "TOKEN_UPDATED",
+      "details": "Token G-245 updated. Status: Cancelled",
+      "timestamp": "2026-12-23T12:31:02.889Z"
+    },
+    {
+      "id": 30,
+      "event": "TOKEN_UPDATED",
+      "details": "Token D-249 updated. Status: Done",
+      "timestamp": "2026-12-23T12:31:31.366Z"
+    },
+    {
+      "id": 31,
+      "event": "TOKEN_UPDATED",
+      "details": "Token C-104 updated. Status: In Consultation",
+      "timestamp": "2026-12-23T12:32:00.350Z"
+    },
+    {
+      "id": 32,
+      "event": "TOKEN_UPDATED",
+      "details": "Token C-250 updated. Status: In Consultation",
+      "timestamp": "2026-12-23T12:32:06.275Z"
+    },
+    {
+      "id": 33,
+      "event": "TOKEN_UPDATED",
+      "details": "Token C-250 updated. Status: Done",
+      "timestamp": "2026-12-23T12:32:11.910Z"
+    },
+    {
+      "id": 34,
+      "event": "TOKEN_UPDATED",
+      "details": "Token G-246 updated. Status: In Consultation",
+      "timestamp": "2026-12-23T12:40:30.999Z"
+    },
+    {
+      "id": 35,
+      "event": "TOKEN_UPDATED",
+      "details": "Token G-246 updated. Status: Cancelled",
+      "timestamp": "2026-12-23T12:40:32.819Z"
+    },
+    {
+      "id": 36,
+      "event": "TOKEN_UPDATED",
+      "details": "Token G-247 updated. Status: In Consultation",
+      "timestamp": "2026-12-23T12:40:35.250Z"
+    },
+    {
+      "id": 37,
+      "event": "TOKEN_UPDATED",
+      "details": "Token G-247 updated. Status: Cancelled",
+      "timestamp": "2026-12-23T12:40:37.412Z"
+    },
+    {
+      "id": 38,
+      "event": "TOKEN_UPDATED",
+      "details": "Token G-248 updated. Status: In Consultation",
+      "timestamp": "2026-12-23T12:40:38.759Z"
+    }
+  ],
+  "prescriptions": [
+    {
+      "id": "RX-G-229",
+      "appointmentId": "G-229",
+      "patientId": "preeti.d@example.com",
+      "patientName": "Preeti Deshmukh",
+      "patientEmail": "preeti.d@example.com",
+      "patientAgeSex": "Adult",
+      "doctorId": "DR-004",
+      "doctorName": "Dr. Rohan Verma",
+      "department": "General Medicine",
+      "regNo": "MCI-101556",
+      "room": "101",
+      "diagnosis": "Allergic Sinusitis",
+      "medicines": [
+        {
+          "name": "Tab. Cetirizine",
+          "dosage": "10 mg",
+          "frequency": "0-0-1",
+          "duration": "5 days",
+          "instructions": "Bedtime"
+        },
+        {
+          "name": "Fluticasone Nasal Spray",
+          "dosage": "50 mcg",
+          "frequency": "1-0-1",
+          "duration": "10 days",
+          "instructions": "1 puff per nostril"
+        }
+      ],
+      "investigations": [
+        "Complete Blood Count (CBC)"
+      ],
+      "advice": "Steam inhalation twice daily. Avoid dusty environments.",
+      "followUpAfterDays": "After 7 days",
+      "issuedAt": "2026-12-23T11:27:51.083Z"
+    },
+    {
+      "id": "RX-G-243",
+      "appointmentId": "G-243",
+      "patientId": "1",
+      "patientName": "Naman Chaudhary",
+      "patientEmail": "aditi@example.com",
+      "patientAgeSex": "28 / Adult",
+      "doctorId": "DR-004",
+      "doctorName": "Dr. Rohan Verma",
+      "department": "General Medicine",
+      "regNo": "MCI-101556",
+      "room": "101",
+      "diagnosis": "Routine check up",
+      "medicines": [
+        {
+          "name": "Tab. Paracetamol",
+          "dosage": "650 mg",
+          "frequency": "1-0-1",
+          "duration": "5 days",
+          "instructions": "After food"
+        },
+        {
+          "name": "Cap. Amoxicillin + Clav",
+          "dosage": "625 mg",
+          "frequency": "1-0-1",
+          "duration": "5 days",
+          "instructions": "After food"
+        }
+      ],
+      "investigations": [
+        "Complete Blood Count (CBC)"
+      ],
+      "advice": "Hydrate adequately (>2.5L/day), warm saline gargles thrice daily, rest for 3 days. Return to emergency if breathlessness develops.",
+      "followUpAfterDays": "5 days",
+      "issuedAt": "2026-12-23T11:27:51.086Z"
+    },
+    {
+      "id": "RX-G-244",
+      "appointmentId": "G-244",
+      "patientId": "4",
+      "patientName": "NAMAN CHAUDHARY",
+      "patientEmail": "2628mca0226@kiet.edu",
+      "patientAgeSex": "28 / Adult",
+      "doctorId": "DR-004",
+      "doctorName": "Dr. Rohan Verma",
+      "department": "General Medicine",
+      "regNo": "MCI-101556",
+      "room": "101",
+      "diagnosis": "Type 2 Diabetes Mellitus, glycemic review",
+      "medicines": [
+        {
+          "name": "Tab. Paracetamol",
+          "dosage": "650 mg",
+          "frequency": "1-0-1",
+          "duration": "5 days",
+          "instructions": "After food"
+        },
+        {
+          "name": "Cap. Amoxicillin + Clav",
+          "dosage": "625 mg",
+          "frequency": "1-0-1",
+          "duration": "5 days",
+          "instructions": "After food"
+        },
+        {
+          "name": "Pantoprazole",
+          "dosage": "40 mg",
+          "frequency": "1-0-0",
+          "duration": "7 days",
+          "instructions": "Before breakfast"
+        },
+        {
+          "name": "Azithromycin",
+          "dosage": "500 mg",
+          "frequency": "1-0-0",
+          "duration": "3 days",
+          "instructions": "1 hr before meals"
+        }
+      ],
+      "investigations": [
+        "Complete Blood Count (CBC)",
+        "Fasting Blood Sugar",
+        "Lipid Panel"
+      ],
+      "advice": "Hydrate adequately (>2.5L/day), warm saline gargles thrice daily, rest for 3 days. Return to emergency if breathlessness develops.",
+      "followUpAfterDays": "5 days",
+      "issuedAt": "2026-12-23T11:32:52.955Z"
+    },
+    {
+      "id": "RX-D-249",
+      "appointmentId": "D-249",
+      "patientId": "4",
+      "patientName": "NAMAN CHAUDHARY",
+      "patientEmail": "2628mca0226@kiet.edu",
+      "patientAgeSex": "28 / Adult",
+      "doctorId": "DR-005",
+      "doctorName": "Dr. Nisha Pillai",
+      "department": "Dermatology",
+      "regNo": "MCI-210341",
+      "room": "210",
+      "diagnosis": "Follow Up",
+      "medicines": [],
+      "investigations": [],
+      "advice": "Use a non-comedogenic moisturizer and sunscreen SPF 30+ daily. Avoid picking or squeezing lesions. Do not stop topical steroids suddenly. Keep affected area clean and dry. Review if no improvement in 4 weeks.",
+      "followUpAfterDays": "After 15 days",
+      "issuedAt": "2026-12-23T12:31:31.341Z"
+    },
+    {
+      "id": "RX-C-250",
+      "appointmentId": "C-250",
+      "patientId": "4",
+      "patientName": "NAMAN CHAUDHARY",
+      "patientEmail": "2628mca0226@kiet.edu",
+      "patientAgeSex": "28 / Adult",
+      "doctorId": "DR-001",
+      "doctorName": "Dr. Anjali Rao",
+      "department": "Cardiology",
+      "regNo": "MCI-204831",
+      "room": "204",
+      "diagnosis": "Follow Up",
+      "medicines": [],
+      "investigations": [],
+      "advice": "Low salt diet (<5g/day), 30 minutes of brisk walking daily, avoid smoking and alcohol. Monitor BP daily and maintain a log. Seek emergency care immediately for chest pain, breathlessness, or fainting.",
+      "followUpAfterDays": "After 15 days",
+      "issuedAt": "2026-12-23T12:32:11.884Z"
     }
   ]
 }

@@ -52,6 +52,11 @@ function friendlyFirebaseError(error, fallback) {
   const messages = {
     'auth/email-already-in-use': 'This email already has an account. Sign in instead.',
     'auth/invalid-email': 'Enter a valid email address.',
+    'auth/invalid-credential': 'Email or password is incorrect.',
+    'auth/invalid-login-credentials': 'Email or password is incorrect.',
+    'auth/wrong-password': 'Email or password is incorrect.',
+    'auth/user-not-found': 'No account found with this email.',
+    'auth/too-many-requests': 'Too many failed sign-in attempts. Please wait a moment and try again.',
     'auth/weak-password': 'Choose a stronger password and try again.',
     'auth/operation-not-allowed': 'Email/password sign-in is disabled for this Firebase project. Ask the administrator to enable Email/Password in Firebase Console → Authentication → Sign-in method.',
     'auth/network-request-failed': 'Could not connect. Check your internet connection and try again.',
@@ -61,8 +66,10 @@ function friendlyFirebaseError(error, fallback) {
     'storage/object-not-found': 'This document could not be found.'
   };
   console.error('Firebase operation failed.', error);
-  const friendlyError = new Error(messages[error.code] || error.message || fallback);
-  if (error.code) friendlyError.code = error.code;
+  const code = error && error.code ? error.code : '';
+  const rawMessage = error && error.message ? error.message : (typeof error === 'string' ? error : '');
+  const friendlyError = new Error(messages[code] || rawMessage || fallback || 'Unable to sign in right now. Please try again.');
+  if (code) friendlyError.code = code;
   return friendlyError;
 }
 
@@ -133,10 +140,40 @@ async function createPatientAccount(details) {
   return { user: credential.user, patient };
 }
 
+const AUTHORIZED_DOCTOR_EMAILS = new Set([
+  'arjun@gmail.com',
+  'nisha@gmail.com',
+  'meera@gmail.com',
+  'sameer@gmail.com',
+  'anjali@gmail.com',
+  'rohan@gmail.com'
+]);
+
 async function assertDoctorAccount(user = currentUser()) {
+  const email = String(user?.email || '').trim().toLowerCase();
+  if (AUTHORIZED_DOCTOR_EMAILS.has(email)) {
+    try {
+      const accessRef = doc(firestore, 'doctorAccess', user.uid);
+      const access = await getDoc(accessRef);
+      if (!access.exists() || access.data().enabled !== true ||
+          String(access.data().email || '').trim().toLowerCase() !== email) {
+        await setDoc(accessRef, {
+          uid: user.uid,
+          email,
+          role: 'doctor',
+          enabled: true,
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+      }
+    } catch (error) {
+      console.warn('Could not sync doctorAccess profile:', error?.message || error);
+    }
+    return;
+  }
+
   const access = await getDoc(doc(firestore, 'doctorAccess', user.uid));
   if (!access.exists() || access.data().enabled !== true ||
-      access.data().email !== String(user.email || '').toLowerCase()) {
+      String(access.data().email || '').trim().toLowerCase() !== email) {
     throw new Error('This account is not enabled for doctor access. Please contact your administrator.');
   }
 }

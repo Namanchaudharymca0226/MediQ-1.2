@@ -750,8 +750,6 @@ function mqRenderNav() {
       navLinksUl.innerHTML = `
         <li><a href="index.html">Home</a></li>
         <li><a href="book-appointment.html">Book Appointment</a></li>
-        <li><a href="login.html">Login</a></li>
-        <li><a href="register.html">Register</a></li>
       `;
     }
   } else if (!isDoctor && navToggle) {
@@ -790,7 +788,10 @@ function mqRenderNav() {
       window.location.href = 'login.html';
     });
   } else {
-    navCta.innerHTML = '';
+    navCta.innerHTML = `
+      <a href="login.html" class="nav-auth-login">Login</a>
+      <a href="register.html" class="nav-auth-register">Register</a>
+    `;
   }
 }
 

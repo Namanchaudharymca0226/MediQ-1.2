@@ -101,40 +101,6 @@
       "color": "c6",
       "password": "doctor123",
       "status": "active"
-    },
-    {
-      "id": "DR-007",
-      "name": "Dr. NAMAN CHAUDHARY",
-      "email": "2628mca0226@kiet.edu",
-      "phone": "9760542350",
-      "dept": "General Medicine",
-      "spec": "General Medicine Specialist",
-      "license": "MCI-23456",
-      "password": "admin",
-      "initials": "NC",
-      "room": "107",
-      "exp": 5,
-      "rating": 5,
-      "hours": "09:00 – 17:00",
-      "color": "c1",
-      "status": "active"
-    },
-    {
-      "id": "DR-008",
-      "name": "Dr. Rohan Verma",
-      "email": "you@hospital.com",
-      "phone": "2345678965",
-      "dept": "Cardiology",
-      "spec": "Cardiology Specialist",
-      "license": "MCI-23456",
-      "password": "admin",
-      "initials": "RV",
-      "room": "108",
-      "exp": 5,
-      "rating": 5,
-      "hours": "09:00 – 17:00",
-      "color": "c2",
-      "status": "active"
     }
   ],
   "users": [

@@ -109,11 +109,11 @@ function mqSetSession(obj) {
 
 function mqClearSession() {
   if (window.MediQAuth) {
-    window.MediQAuth.logout();
-    return;
+    return window.MediQAuth.logout();
   }
   sessionStorage.removeItem('mq_session');
   localStorage.removeItem('mq_session');
+  return Promise.resolve();
 }
 
 function mqGetUsers()   { return mqGetItem('mq_users', []); }
@@ -176,6 +176,49 @@ const mqApi = {
     return mqGetItem('mq_doctors', []);
   },
 
+  async getUsers() {
+    const res = await fetch(`${this.baseUrl}/api/users`);
+    if (!res.ok) throw new Error(`Patient search request failed (${res.status}).`);
+
+    const json = await res.json();
+    if (!json.success || !Array.isArray(json.data)) {
+      throw new Error('The patient search response was invalid.');
+    }
+
+    const withoutMedicalData = user => {
+      const {
+        password, medicalProfile, medicalHistory, allergies, conditions,
+        medications, documents, bloodGroup, blood, ...safeUser
+      } = user;
+      return safeUser;
+    };
+    const userKey = user => {
+      const email = String(user.email || '').trim().toLowerCase();
+      if (email) return `email:${email}`;
+      const phone = String(user.phone || '').replace(/\D/g, '');
+      const name = String(user.name || '').trim().toLowerCase();
+      return phone ? `phone:${phone}` : `name:${name}`;
+    };
+    const users = new Map(mqGetUsers().map(user => {
+      const safeUser = withoutMedicalData(user);
+      return [userKey(safeUser), safeUser];
+    }));
+    json.data.forEach(user => {
+      const safeUser = withoutMedicalData(user);
+      const key = userKey(safeUser);
+      users.set(key, { ...users.get(key), ...safeUser });
+    });
+    const firebasePatients = await window.MediQFirebase.getPatientsForDoctor();
+    firebasePatients.forEach(user => {
+      const key = userKey(user);
+      users.set(key, { ...users.get(key), ...user, role: 'patient' });
+    });
+    const mergedUsers = [...users.values()];
+    mqSetItem('mq_users', mergedUsers);
+    this.isOnline = true;
+    return mergedUsers;
+  },
+
   async getTokens(query = {}) {
     try {
       const qs = new URLSearchParams(query).toString();
@@ -190,6 +233,22 @@ const mqApi = {
       }
     } catch (e) {}
     return mqGetItem('mq_tokens', []);
+  },
+
+  async getAppointmentHistory(patientEmail) {
+    if (!patientEmail) throw new Error('Patient email is required to load appointment history.');
+
+    const query = new URLSearchParams({ patientEmail }).toString();
+    const res = await fetch(`${this.baseUrl}/api/appointments/history?${query}`);
+    if (!res.ok) throw new Error(`Appointment history request failed (${res.status}).`);
+
+    const json = await res.json();
+    if (!json.success || !Array.isArray(json.data)) {
+      throw new Error('The appointment history response was invalid.');
+    }
+
+    this.isOnline = true;
+    return json.data;
   },
 
   async createToken(tokenData) {
@@ -235,24 +294,6 @@ const mqApi = {
       if (res.ok) {
         this.isOnline = true;
         return await res.json();
-      }
-    } catch (e) {}
-    return null;
-  },
-
-  async walkIn(walkInData) {
-    try {
-      const res = await fetch(`${this.baseUrl}/api/tokens/walk-in`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(walkInData)
-      });
-      if (res.ok) {
-        const json = await res.json();
-        if (json.success && json.token) {
-          this.isOnline = true;
-          return json.token;
-        }
       }
     } catch (e) {}
     return null;
@@ -596,20 +637,57 @@ function mqRoleGuard() {
 /* ── Global Navbar Rendering with Role Privacy & Correct Layout ── */
 function mqRenderNav() {
   const session = mqGetSession();
+  const isLoggedIn = Boolean(session && session.name);
+  document.querySelectorAll('[data-cta-logged-out]').forEach(button => {
+    button.hidden = isLoggedIn;
+  });
+  const ctaLoggedInButton = document.querySelector('[data-cta-logged-in]');
+  if (ctaLoggedInButton) ctaLoggedInButton.hidden = !isLoggedIn;
+  const ctaSubtitle = document.getElementById('home-cta-subtitle');
+  if (ctaSubtitle) {
+    ctaSubtitle.textContent = isLoggedIn
+      ? 'Pick a doctor, grab your token, and skip the waiting room.'
+      : 'Register once, and every future visit starts with a token — not a queue.';
+  }
+
   const navCta  = document.querySelector('.nav-cta');
   const navLinksUl = document.querySelector('.nav-links');
+  const navToggle = document.querySelector('.nav-toggle');
+  const logoLink = document.querySelector('.navbar .logo');
+  const isDoctor = isLoggedIn && session.role === 'doctor';
+  const isPatient = isLoggedIn && session.role === 'patient';
   const isAuthPage = /(?:login|register|forgot-password)\.html$/i.test(location.pathname);
 
+  if (logoLink && isDoctor) logoLink.href = 'doctor-dashboard.html';
+  else if (logoLink && isPatient) logoLink.href = 'dashboard.html';
+  if (navToggle) navToggle.hidden = isDoctor || isAuthPage;
+
+  if (isPatient) {
+    document.querySelectorAll('footer a[href="index.html"]').forEach(link => {
+      link.setAttribute('href', 'dashboard.html');
+    });
+  }
+
   if(navLinksUl) {
+    const historyLink = isPatient
+      ? '<li><a href="history.html">My History</a></li>'
+      : '';
+    const homeHref = isPatient ? 'dashboard.html' : 'index.html';
     if (isAuthPage) {
       navLinksUl.innerHTML = '';
+    } else if (isDoctor) {
+      navLinksUl.innerHTML = '';
+      navLinksUl.hidden = true;
     } else if (session && session.name) {
+      navLinksUl.hidden = false;
       navLinksUl.innerHTML = `
-        <li><a href="index.html">Home</a></li>
+        <li><a href="${homeHref}">Home</a></li>
         <li><a href="book-appointment.html">Book Appointment</a></li>
+        ${historyLink}
         <li><a href="my-token.html">Live Queue</a></li>
       `;
     } else {
+      navLinksUl.hidden = false;
       navLinksUl.innerHTML = `
         <li><a href="index.html">Home</a></li>
         <li><a href="book-appointment.html">Book Appointment</a></li>
@@ -617,7 +695,11 @@ function mqRenderNav() {
         <li><a href="register.html">Register</a></li>
       `;
     }
+  } else if (!isDoctor && navToggle) {
+    navToggle.hidden = false;
+  }
 
+  if(navLinksUl) {
     // Highlight current active link
     const currentFile = location.pathname.split('/').pop() || 'index.html';
     navLinksUl.querySelectorAll('a').forEach(a => {
@@ -642,9 +724,10 @@ function mqRenderNav() {
       ${settingsHtml}
     `;
 
-    document.getElementById('nav-logout-btn')?.addEventListener('click', function(e) {
+    document.getElementById('nav-logout-btn')?.addEventListener('click', async function(e) {
       e.preventDefault();
-      mqClearSession();
+      await mqClearSession();
+      mqRenderNav();
       window.location.href = 'login.html';
     });
   } else {
@@ -728,27 +811,6 @@ function mqValidateField(input) {
   return ok;
 }
 
-function mqInitRoleTabs() {
-  document.querySelectorAll('.role-tabs').forEach(function(tabGroup) {
-    const tabs = tabGroup.querySelectorAll('.role-tab');
-    tabs.forEach(tab => {
-      tab.addEventListener('click', () => {
-        tabs.forEach(t => t.classList.remove('active'));
-        tab.classList.add('active');
-        const role = tab.dataset.role;
-        document.querySelectorAll('[data-role-panel]').forEach(p => {
-          p.style.display = (p.dataset.rolePanel === role) ? 'block' : 'none';
-        });
-      });
-    });
-
-    if (location.search.includes('role=doctor')) {
-      const docTab = tabGroup.querySelector('.role-tab[data-role="doctor"]');
-      if (docTab) docTab.click();
-    }
-  });
-}
-
 /* ═══════════════════════════════════════════════════════════
    DOCTOR DASHBOARD CONTROLLER (CLINICAL WORKSTATION)
    ═══════════════════════════════════════════════════════════ */
@@ -778,129 +840,591 @@ window.mqAddMedicineRow = function(name = '', dose = '', freq = '1-0-1', dur = '
   tbody.appendChild(tr);
 };
 
+const mqNamanPatientHistory = {
+  profile: { name: 'Naman Chaudhary', age: '28', gender: 'Adult', blood: 'O+', phone: '9897564123' },
+  conditions: [
+    { name: 'Mild Seasonal Allergic Rhinitis', period: '2024 – Present', details: 'Dust and weather changes trigger sneezing and nasal congestion.' },
+    { name: 'Recurrent Tension Headaches', period: 'Occasional', details: 'Linked to long screen hours.' },
+    { name: 'Acute Gastroenteritis', period: 'Recovered — Aug 2025', details: 'Recovered after treatment.' }
+  ],
+  allergies: [
+    { name: 'Penicillin', details: 'Mild skin rash' },
+    { name: 'Dust mites' }
+  ],
+  currentNotes: 'Routine checkup, occasional mild fatigue & eye strain.',
+  pastMedications: [
+    'Cetirizine 10mg (SOS for allergy)',
+    'Pantoprazole 40mg (previous GI course)',
+    'Paracetamol 650mg (SOS)'
+  ],
+  appointments: [
+    { date: '12 Nov 2026', sortDate: '2026-11-12', code: 'G-189', doctorName: 'Dr. Rohan Verma', dept: 'General Medicine', complaint: 'Seasonal cold & sore throat', status: 'Completed', summary: 'Rx: Paracetamol 650mg, Cetirizine 10mg.' },
+    { date: '04 Sep 2026', sortDate: '2026-09-04', code: 'G-142', doctorName: 'Dr. Rohan Verma', dept: 'General Medicine', complaint: 'Mild headache & fatigue', status: 'Completed', summary: 'Rx: Rest, hydration, Paracetamol 650mg SOS.' },
+    { date: '18 Aug 2025', sortDate: '2025-08-18', code: 'G-076', doctorName: 'Dr. Anjali Rao', dept: 'Cardiology / General', complaint: 'Routine BP & wellness checkup', status: 'Completed', summary: 'Notes: Vitals normal (BP 120/80, SpO2 99%).' }
+  ]
+};
+
+function mqEscapeHistoryText(value) {
+  return String(value ?? '').replace(/[&<>"']/g, character => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[character]);
+}
+
+function mqRenderPatientMedicalSummary(profile, errorMessage = '', loading = false) {
+  const container = document.getElementById('patient-medical-summary-content');
+  if (!container) return;
+  if (loading) {
+    container.innerHTML = '<p class="patient-history-empty">Loading medical profile…</p>';
+    return;
+  }
+  if (errorMessage) {
+    container.innerHTML = `<p class="patient-history-empty">${mqEscapeHistoryText(errorMessage)}</p>`;
+    return;
+  }
+
+  const data = profile && typeof profile === 'object' ? profile : {};
+  const allergies = Array.isArray(data.allergies) ? data.allergies : [];
+  const conditions = Array.isArray(data.conditions) ? data.conditions : [];
+  const contact = data.emergencyContact || {};
+  const hasProfileDetails = Boolean(
+    data.bloodGroup || allergies.length || conditions.length || data.medications ||
+    contact.name || contact.phone
+  );
+  const bloodBadge = data.bloodGroup
+    ? `<span class="patient-medical-badge">${mqEscapeHistoryText(data.bloodGroup)}</span>`
+    : '';
+  const allergyBadges = allergies.length
+    ? allergies.map(allergy => `<span class="patient-medical-badge">${mqEscapeHistoryText(allergy)}</span>`).join('')
+    : '<span class="patient-medical-badge patient-medical-badge-muted">No known allergies</span>';
+  const conditionTags = conditions.length
+    ? conditions.map(condition => `<span class="patient-medical-tag">${mqEscapeHistoryText(condition)}</span>`).join('')
+    : '<span class="patient-history-muted">None recorded</span>';
+  const documents = Array.isArray(data.documents) ? data.documents : [];
+  const reportLinks = documents.length
+    ? documents.map(document => {
+      const date = document.uploadedAt
+        ? new Date(document.uploadedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+        : 'Date not available';
+      const title = `${document.label || 'Report'} · ${document.fileName || 'Document'} · ${date}`;
+      const storagePath = document.storagePath || document.id || '';
+      return `<li><a href="${mqEscapeHistoryText(storagePath)}" target="_blank" rel="noopener noreferrer" data-patient-document-link>${mqEscapeHistoryText(title)}</a></li>`;
+    }).join('')
+    : '<li class="patient-history-muted">No reports uploaded.</li>';
+  const emergencyContact = [contact.name, contact.phone].filter(Boolean).join(' · ');
+
+  container.innerHTML = `
+    ${hasProfileDetails ? '' : '<p class="patient-medical-incomplete">Medical profile not completed yet.</p>'}
+    <div class="patient-medical-highlight-row">
+      ${bloodBadge}
+      <div class="patient-medical-badges" aria-label="Allergies">${allergyBadges}</div>
+    </div>
+    <div class="patient-medical-summary-grid">
+      <div><h4>Existing conditions</h4><div class="patient-medical-tags">${conditionTags}</div></div>
+      <div><h4>Current medications</h4><p>${mqEscapeHistoryText(data.medications || 'None recorded')}</p></div>
+      <div><h4>Emergency contact</h4><p>${mqEscapeHistoryText(emergencyContact || 'Not provided')}</p></div>
+    </div>
+    <div class="patient-medical-reports">
+      <h4>Uploaded Reports</h4>
+      <ul>${reportLinks}</ul>
+    </div>`;
+}
+
+function mqRenderPatientHistoryModal(patient) {
+  if (!patient) return;
+  const normalizedName = String(patient.patientName || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const isNaman = normalizedName === 'naman chaudhary';
+  const sample = isNaman ? mqNamanPatientHistory : null;
+  const vitals = patient.vitals && typeof patient.vitals === 'object' ? patient.vitals : {};
+  const readValue = (...values) => {
+    const value = values.find(item => item !== undefined && item !== null && String(item).trim() !== '');
+    return value === undefined ? 'Not recorded' : String(value);
+  };
+  const profile = {
+    name: readValue(patient.patientName),
+    token: readValue(patient.code),
+    ageGender: `${readValue(vitals.age, patient.age, sample?.profile.age)} / ${readValue(vitals.gender, patient.gender, sample?.profile.gender)}`,
+    blood: readValue(vitals.blood, vitals.bloodGroup, patient.bloodGroup, sample?.profile.blood),
+    phone: readValue(patient.patientPhone, patient.phone, sample?.profile.phone)
+  };
+  const setText = (id, value) => {
+    const element = document.getElementById(id);
+    if (element) element.textContent = value;
+  };
+  setText('patient-history-name', profile.name);
+  setText('patient-history-token', profile.token);
+  setText('patient-history-age-gender', profile.ageGender);
+  setText('patient-history-blood', profile.blood);
+  setText('patient-history-phone', profile.phone);
+
+  const storedHistory = patient.medicalHistory && typeof patient.medicalHistory === 'object'
+    ? patient.medicalHistory
+    : {};
+  const asList = value => Array.isArray(value) ? value : value ? [value] : [];
+  const conditions = sample
+    ? sample.conditions
+    : asList(storedHistory.conditions || storedHistory.knownIssues || patient.conditions || patient.medicalConditions);
+  const allergies = sample
+    ? sample.allergies
+    : asList(storedHistory.allergies || patient.allergies);
+  const pastMedications = sample
+    ? sample.pastMedications
+    : asList(storedHistory.pastMedications || storedHistory.medications || patient.pastMedications);
+  const currentNotes = sample
+    ? sample.currentNotes
+    : (storedHistory.currentNotes || storedHistory.notes || patient.currentComplaints || patient.notes || '');
+  const renderRecord = (record, type) => {
+    const item = record && typeof record === 'object' ? record : { name: record };
+    const title = item.name || item.condition || item.medication || item.title || 'Recorded item';
+    const details = item.details || item.description || item.reaction || item.notes || '';
+    const period = item.period || item.duration || item.status || '';
+    if (type === 'condition') {
+      return `<article class="patient-history-condition"><div><strong>${mqEscapeHistoryText(title)}</strong>${period ? ` <span>${mqEscapeHistoryText(period)}</span>` : ''}</div>${details ? `<p>${mqEscapeHistoryText(details)}</p>` : ''}</article>`;
+    }
+    return `<li>${mqEscapeHistoryText(title)}${details ? ` — ${mqEscapeHistoryText(details)}` : ''}</li>`;
+  };
+
+  const medicalContent = document.getElementById('patient-history-medical-content');
+  if (medicalContent) {
+    const sections = [];
+    if (conditions.length) {
+      sections.push(`<h4 class="patient-history-subheading">Known conditions &amp; past illnesses</h4>${conditions.map(item => renderRecord(item, 'condition')).join('')}`);
+    }
+    if (allergies.length) {
+      sections.push(`<h4 class="patient-history-subheading">Allergies</h4><ul class="patient-history-list">${allergies.map(item => renderRecord(item, 'list')).join('')}</ul>`);
+    }
+    if (currentNotes) {
+      sections.push(`<h4 class="patient-history-subheading">Current complaints / notes</h4><div class="patient-history-note"><p>${mqEscapeHistoryText(currentNotes)}</p></div>`);
+    }
+    if (pastMedications.length) {
+      sections.push(`<h4 class="patient-history-subheading">Past medications</h4><ul class="patient-history-list">${pastMedications.map(item => renderRecord(item, 'list')).join('')}</ul>`);
+    }
+    medicalContent.innerHTML = sections.length
+      ? sections.join('')
+      : '<div class="patient-history-empty">No medical history recorded for this patient.</div>';
+  }
+
+  const normalizedPhone = value => String(value || '').replace(/\D/g, '');
+  const currentEmail = String(patient.patientEmail || patient.email || '').trim().toLowerCase();
+  const currentPhone = normalizedPhone(patient.patientPhone || patient.phone);
+  const matchesPatient = record => {
+    const recordEmail = String(record.patientEmail || record.email || '').trim().toLowerCase();
+    const recordPhone = normalizedPhone(record.patientPhone || record.phone);
+    const recordName = String(record.patientName || record.name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    const sameName = normalizedName && recordName === normalizedName;
+    return (currentEmail && recordEmail && currentEmail === recordEmail) ||
+      (currentPhone && recordPhone && currentPhone === recordPhone) ||
+      (sameName && (!currentEmail || !recordEmail) && (!currentPhone || !recordPhone));
+  };
+  const appointmentSummary = appointment => {
+    if (typeof appointment.summary === 'string' && appointment.summary) return appointment.summary;
+    const prescription = appointment.prescription;
+    if (typeof prescription === 'string') return prescription;
+    if (prescription && typeof prescription === 'object') {
+      const medicines = Array.isArray(prescription.medicines)
+        ? prescription.medicines.map(medicine => {
+          if (!medicine || typeof medicine !== 'object') return medicine ? String(medicine) : '';
+          const name = medicine.name || medicine.medication || '';
+          return [name, medicine.dose].filter(Boolean).join(' ');
+        }).filter(Boolean)
+        : [];
+      if (medicines.length) return `Rx: ${medicines.join(', ')}`;
+      const note = prescription.notes || prescription.advice || prescription.diagnosis;
+      if (note) return `${prescription.notes ? 'Notes' : 'Rx'}: ${note}`;
+    }
+    return appointment.notes || '';
+  };
+  const appointmentTimestamp = appointment => {
+    const date = appointment.sortDate || appointment.rawDate || appointment.prefDate || appointment.date || appointment.createdAt;
+    const timestamp = Date.parse(date || '');
+    return Number.isNaN(timestamp) ? 0 : timestamp;
+  };
+  const displayAppointmentDate = appointment => {
+    const date = appointment.date || appointment.prefDate || appointment.rawDate || appointment.createdAt;
+    const isoDate = String(date || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (isoDate) {
+      return new Date(Number(isoDate[1]), Number(isoDate[2]) - 1, Number(isoDate[3]))
+        .toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+    return date ? String(date) : 'Date not recorded';
+  };
+  const appointmentMap = new Map();
+  if (sample) {
+    sample.appointments
+      .filter(appointment => appointment.code !== patient.code)
+      .forEach(appointment => appointmentMap.set(appointment.code, appointment));
+  }
+  mqGetTokens()
+    .filter(record =>
+      record.code !== patient.code &&
+      ['done', 'completed'].includes(String(record.status || '').toLowerCase()) &&
+      matchesPatient(record)
+    )
+    .forEach(record => {
+      const code = String(record.code || '');
+      const fallback = appointmentMap.get(code) || {};
+      appointmentMap.set(code, {
+        ...fallback,
+        ...record,
+        code: record.code || fallback.code,
+        date: record.date || fallback.date,
+        sortDate: record.rawDate || record.prefDate || record.date || fallback.sortDate,
+        doctorName: record.doctorName || record.doctor || fallback.doctorName || fallback.doctor,
+        dept: record.dept || fallback.dept,
+        complaint: record.reason || record.complaint || fallback.complaint,
+        summary: appointmentSummary(record) || fallback.summary
+      });
+    });
+
+  const appointments = [...appointmentMap.values()].sort((first, second) =>
+    appointmentTimestamp(second) - appointmentTimestamp(first)
+  );
+  const appointmentsContent = document.getElementById('patient-history-appointments');
+  if (appointmentsContent) {
+    appointmentsContent.innerHTML = appointments.length
+      ? appointments.map(appointment => `
+        <article class="patient-history-appointment">
+          <div class="patient-history-appointment-head">
+            <strong>${mqEscapeHistoryText(appointment.code || 'Token not recorded')}</strong>
+            <span>${mqEscapeHistoryText(displayAppointmentDate(appointment))}</span>
+          </div>
+          <p>${mqEscapeHistoryText(appointment.doctorName || appointment.doctor || 'Doctor not recorded')} · ${mqEscapeHistoryText(appointment.dept || 'Department not recorded')}</p>
+          <p>${mqEscapeHistoryText(appointment.complaint || appointment.reason || 'No complaint recorded')}</p>
+          <p><strong>Completed</strong>${appointment.summary ? ` · ${mqEscapeHistoryText(appointment.summary)}` : ''}</p>
+        </article>
+      `).join('')
+      : '<div class="patient-history-empty">No past appointments found.</div>';
+  }
+}
+
 function mqInitDoctorDashboard() {
-  const isDocDash = document.getElementById('doc-bar-name') || location.pathname.includes('doctor-dashboard');
-  if (!isDocDash) return;
+  if (!location.pathname.includes('doctor-dashboard')) return;
 
   const docs = mqGetDoctors();
   const session = mqGetSession();
 
-  // Determine current active doctor
-  let currentDocId = localStorage.getItem('mq_active_doc_id') || (session && session.role === 'doctor' ? session.id : 'DR-004');
-  let currentDoc = docs.find(d => d.id === currentDocId) || docs[0] || {
+  const sessionName = session && session.name ? session.name.trim().toLowerCase() : '';
+  const sessionEmail = session && session.email ? session.email.trim().toLowerCase() : '';
+  const sessionDoctor = session && session.role === 'doctor'
+    ? docs.find(d =>
+      d.id === session.id ||
+      (sessionEmail && d.email && d.email.toLowerCase() === sessionEmail) ||
+      (sessionName && d.name.toLowerCase() === sessionName)
+    )
+    : null;
+  const currentDocId = sessionDoctor?.id ||
+    (session && session.role === 'doctor' && session.id) ||
+    localStorage.getItem('mq_active_doc_id') ||
+    'DR-004';
+  const currentDoc = docs.find(d => d.id === currentDocId) || docs[0] || {
     id: 'DR-004', name: 'Dr. Rohan Verma', dept: 'General Medicine', room: '101', license: 'MCI-101556', initials: 'RV'
   };
+  localStorage.setItem('mq_active_doc_id', currentDoc.id);
 
-  // Sound chime toggle
-  const soundBtn = document.getElementById('btn-toggle-sound');
-  if (soundBtn) {
-    soundBtn.addEventListener('click', () => {
-      mqSoundEnabled = !mqSoundEnabled;
-      soundBtn.classList.toggle('active', mqSoundEnabled);
-      mqShowToast(`Audio chime ${mqSoundEnabled ? 'enabled' : 'muted'}`);
-    });
+  let activeConsultationPatient = null;
+  const patientHistoryModal = document.getElementById('patientHistoryModal');
+  const patientHistoryButton = document.getElementById('btn-open-patient-history');
+  const patientHistoryCloseButton = document.getElementById('patient-history-close');
+  const patientSearchModal = document.getElementById('patientSearchModal');
+  const patientSearchButton = document.getElementById('btn-open-patient-search');
+  const patientSearchInput = document.getElementById('patient-search-input');
+  const patientSearchResultsContainer = document.getElementById('patient-search-results');
+  let patientHistoryReturnFocus = patientHistoryButton;
+  let currentPatientSearchResults = [];
+
+  function openPatientHistoryModal(patient, returnFocus = patientHistoryButton) {
+    if (!patientHistoryModal || !patient) return;
+    patientHistoryReturnFocus = returnFocus;
+    mqRenderPatientHistoryModal(patient);
+    mqRenderPatientMedicalSummary(null, '', true);
+    patientHistoryModal.classList.add('open');
+    patientHistoryModal.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('patient-history-modal-open');
+    patientHistoryModal.querySelector('.patient-history-close')?.focus();
+    const patientEmail = String(patient.patientEmail || patient.email || '').trim().toLowerCase();
+    const patientPhone = String(patient.patientPhone || patient.phone || '');
+    if (!patientEmail && !patientPhone) {
+      mqRenderPatientMedicalSummary(null, 'Medical profile could not be loaded for this patient.');
+      return;
+    }
+    window.MediQFirebase.getPatientMedicalProfile(patientEmail, patientPhone)
+      .then(profile => mqRenderPatientMedicalSummary(profile))
+      .catch(error => {
+        console.error('Unable to load patient medical profile.', error);
+        mqRenderPatientMedicalSummary(null, error.message || 'Medical profile could not be loaded.');
+      });
   }
 
-  // Populate doctor switcher dropdown
-  const docSelect = document.getElementById('select-doctor-profile');
-  if (docSelect) {
-    docSelect.innerHTML = docs.map(d => `
-      <option value="${d.id}" ${d.id === currentDoc.id ? 'selected' : ''}>${d.name} (${d.dept.split(' ')[0]})</option>
-    `).join('');
-
-    docSelect.addEventListener('change', () => {
-      const selectedId = docSelect.value;
-      localStorage.setItem('mq_active_doc_id', selectedId);
-      currentDoc = docs.find(d => d.id === selectedId);
-      mqSetSession({ role:'doctor', id: currentDoc.id, name: currentDoc.name, email: currentDoc.email, dept: currentDoc.dept });
-      renderDoctorView();
-      mqRenderNav();
-      mqShowToast(`Switched workstation to ${currentDoc.name} (${currentDoc.dept})`);
-    });
-  }
-
-  // OPD Status selector
-  const opdStatusSelect = document.getElementById('select-opd-status');
-  const opdLivePill = document.getElementById('opd-live-pill');
-  if (opdStatusSelect && opdLivePill) {
-    opdStatusSelect.addEventListener('change', () => {
-      const val = opdStatusSelect.value;
-      if (val === 'active') {
-        opdLivePill.className = 'pill pill-serving';
-        opdLivePill.textContent = 'OPD Active';
-      } else if (val === 'break') {
-        opdLivePill.className = 'pill pill-waiting';
-        opdLivePill.textContent = 'On 15m Break';
-      } else {
-        opdLivePill.className = 'pill pill-cancelled';
-        opdLivePill.textContent = 'OPD Offline';
+  const closePatientHistoryModal = (restoreFocus = true) => {
+    if (!patientHistoryModal) return;
+    patientHistoryModal.classList.remove('open');
+    patientHistoryModal.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('patient-history-modal-open');
+    if (restoreFocus) patientHistoryReturnFocus?.focus();
+  };
+  patientHistoryButton?.addEventListener('click', () => {
+    if (activeConsultationPatient) openPatientHistoryModal(activeConsultationPatient);
+  });
+  patientHistoryCloseButton?.addEventListener('click', () => closePatientHistoryModal());
+  patientHistoryModal?.addEventListener('click', event => {
+    const documentLink = event.target.closest('[data-patient-document-link]');
+    if (documentLink) {
+      event.preventDefault();
+      const tab = window.open('about:blank', '_blank');
+      if (!tab) {
+        mqShowToast('Please allow new tabs to open uploaded reports.', 'error');
+        return;
       }
-      mqApi.updateDoctorStatus(currentDoc.id, val);
-    });
-  }
-
-  // Logout button on doctor dashboard
-  document.getElementById('doctor-logout-btn')?.addEventListener('click', () => {
-    mqClearSession();
-    mqShowToast('Logged out of Doctor Station');
-    setTimeout(() => { window.location.href = 'login.html'; }, 500);
+      tab.opener = null;
+      window.MediQFirebase.getDocumentBlob(documentLink.getAttribute('href'))
+        .then(blob => {
+          const objectUrl = URL.createObjectURL(blob);
+          tab.location.href = objectUrl;
+          window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
+        })
+        .catch(error => {
+          tab.close();
+          mqShowToast(error.message || 'Could not open this report.', 'error');
+        });
+      return;
+    }
+    if (event.target === patientHistoryModal) closePatientHistoryModal();
   });
 
-  // Emergency Walk-in Form handler
-  const walkinForm = document.getElementById('quick-walkin-form');
-  if (walkinForm) {
-    walkinForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const nameInput = document.getElementById('qw-name');
-      const phoneInput = document.getElementById('qw-phone');
-      const prioInput = document.getElementById('qw-priority');
-      const reasonInput = document.getElementById('qw-reason');
+  function patientRecordTimestamp(record) {
+    const value = record.rawDate || record.prefDate || record.date || record.createdAt;
+    const timestamp = Date.parse(value || '');
+    return Number.isNaN(timestamp) ? 0 : timestamp;
+  }
 
-      const code = mqGenerateTokenCode(currentDoc.dept);
-      const tokens = mqGetTokens();
-      const newToken = {
-        code: code,
-        patientName: nameInput.value.trim(),
-        patientPhone: phoneInput.value.trim(),
-        doctor: currentDoc.name,
-        doctorName: currentDoc.name,
-        dept: currentDoc.dept,
-        date: mqTodayFormatted(),
-        prefDate: mqTodayFormatted(),
-        status: 'Waiting',
-        priority: prioInput.value,
-        reason: reasonInput.value.trim() || 'Urgent walk-in consultation',
-        vitals: { age: '32', gender: 'Adult', blood: 'O+', bp: '124/80', spo2: '99%' },
-        createdAt: new Date().toISOString()
-      };
+  function patientRecordStatusRank(record) {
+    const status = String(record.status || '').toLowerCase();
+    if (status === 'in consultation') return 3;
+    if (status === 'waiting') return 2;
+    if (status === 'no appointments') return 0;
+    return 1;
+  }
 
-      // If urgent, place ahead of regular waiting
-      tokens.push(newToken);
-      mqSaveTokens(tokens);
+  function getPatientSearchRecords() {
+    const groups = [];
+    const normalizePhone = value => String(value || '').replace(/\D/g, '');
+    const normalizeName = value => String(value || '').trim().toLowerCase().replace(/\s+/g, ' ');
 
-      walkinForm.reset();
-      mqShowToast(`Token ${code} generated for ${newToken.patientName}! Added to queue.`, 'urgent');
-      renderDoctorView();
+    const addRecord = record => {
+      if (!record || !(record.patientName || record.name)) return;
+      const email = String(record.patientEmail || record.email || '').trim().toLowerCase();
+      const phone = normalizePhone(record.patientPhone || record.phone);
+      const name = normalizeName(record.patientName || record.name);
+      let group = groups.find(candidate =>
+        (email && candidate.emails.has(email)) ||
+        (phone && candidate.phones.has(phone)) ||
+        (name === candidate.name && (!email || !candidate.emails.size) && (!phone || !candidate.phones.size))
+      );
+      if (!group) {
+        group = { name, emails: new Set(), phones: new Set(), records: [] };
+        groups.push(group);
+      }
+      if (email) group.emails.add(email);
+      if (phone) group.phones.add(phone);
+      group.records.push(record);
+    };
+    mqGetTokens().forEach(addRecord);
+    mqGetUsers()
+      .filter(user => user && String(user.role || 'patient').toLowerCase() !== 'doctor')
+      .forEach(user => addRecord({
+        patientName: user.name,
+        patientEmail: user.email,
+        patientPhone: user.phone,
+        age: user.age,
+        gender: user.gender,
+        bloodGroup: user.bloodGroup || user.blood,
+        status: 'No appointments',
+        code: '',
+        createdAt: user.createdAt
+      }));
 
-      // Synchronize with backend
-      mqApi.walkIn({
-        patientName: newToken.patientName,
-        patientPhone: newToken.patientPhone,
-        doctorName: currentDoc.name,
-        dept: currentDoc.dept,
-        priority: newToken.priority,
-        reason: newToken.reason
+    const namanName = normalizeName(mqNamanPatientHistory.profile.name);
+    const hasNaman = groups.some(group =>
+      group.name === namanName || group.phones.has(normalizePhone(mqNamanPatientHistory.profile.phone))
+    );
+    if (!hasNaman) {
+      groups.push({
+        name: namanName,
+        emails: new Set(),
+        phones: new Set([normalizePhone(mqNamanPatientHistory.profile.phone)]),
+        records: [{
+          code: 'G-243',
+          patientName: 'Naman Chaudhary',
+          patientPhone: mqNamanPatientHistory.profile.phone,
+          doctor: 'Dr. Rohan Verma',
+          doctorName: 'Dr. Rohan Verma',
+          dept: 'General Medicine',
+          status: 'In Consultation',
+          reason: mqNamanPatientHistory.currentNotes,
+          vitals: { age: '28', gender: 'Adult', blood: 'O+' },
+          createdAt: new Date().toISOString()
+        }]
       });
+    }
+
+    return groups.map(group => {
+      const sorted = group.records.slice().sort((first, second) =>
+        patientRecordStatusRank(second) - patientRecordStatusRank(first) ||
+        patientRecordTimestamp(second) - patientRecordTimestamp(first)
+      );
+      const selected = sorted[0] || {};
+      const details = group.records.find(record =>
+        (record.vitals && Object.keys(record.vitals).length) ||
+        record.age || record.gender || record.bloodGroup
+      ) || group.records.find(record => record.patientPhone || record.phone) || selected;
+      const detailsVitals = details.vitals || {};
+      const selectedVitals = selected.vitals || {};
+      const mergedVitals = {
+        ...detailsVitals,
+        ...selectedVitals,
+        age: selectedVitals.age || selected.age || detailsVitals.age || details.age,
+        gender: selectedVitals.gender || selected.gender || detailsVitals.gender || details.gender,
+        blood: selectedVitals.blood || selectedVitals.bloodGroup || selected.bloodGroup ||
+          detailsVitals.blood || detailsVitals.bloodGroup || details.bloodGroup || details.blood
+      };
+      return {
+        ...details,
+        ...selected,
+        patientName: selected.patientName || selected.name || details.patientName || details.name || 'Unknown patient',
+        patientEmail: selected.patientEmail || selected.email || details.patientEmail || details.email || '',
+        patientPhone: selected.patientPhone || selected.phone || details.patientPhone || details.phone || '',
+        age: selected.age || details.age || '',
+        gender: selected.gender || details.gender || '',
+        bloodGroup: selected.bloodGroup || details.bloodGroup || details.blood || '',
+        vitals: mergedVitals,
+        status: selected.status || 'Unknown'
+      };
     });
   }
 
-  // Modal Emergency Walk-in Button in header
-  document.getElementById('btn-emergency-modal')?.addEventListener('click', () => {
-    const walkinCard = document.getElementById('quick-walkin-form');
-    if (walkinCard) {
-      walkinCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      document.getElementById('qw-name')?.focus();
+  function renderPatientSearchResults(query) {
+    if (!patientSearchResultsContainer) return;
+    const searchTerm = String(query || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    if (!searchTerm) {
+      currentPatientSearchResults = [];
+      patientSearchResultsContainer.innerHTML = '<div class="patient-search-message">Start typing a name or phone number to search...</div>';
+      return;
     }
+    const searchDigits = searchTerm.replace(/\D/g, '');
+    currentPatientSearchResults = getPatientSearchRecords().filter(patient => {
+      const name = String(patient.patientName || '').trim().toLowerCase().replace(/\s+/g, ' ');
+      const phone = String(patient.patientPhone || '').replace(/\D/g, '');
+      return name.includes(searchTerm) || (searchDigits && phone.includes(searchDigits));
+    });
+    if (!currentPatientSearchResults.length) {
+      patientSearchResultsContainer.innerHTML = `<div class="patient-search-message">No patient found matching '${mqEscapeHistoryText(String(query).trim())}'</div>`;
+      return;
+    }
+
+    const readSearchValue = (...values) => {
+      const value = values.find(item => item !== undefined && item !== null && String(item).trim() !== '');
+      return value === undefined ? 'Not recorded' : String(value);
+    };
+    const statusLabel = status => {
+      const normalized = String(status || '').toLowerCase();
+      if (normalized === 'done' || normalized === 'completed') return 'Completed';
+      if (normalized === 'in consultation') return 'In Consultation';
+      if (normalized === 'no appointments') return 'No appointments';
+      return status || 'Unknown';
+    };
+    const statusClass = status => {
+      const normalized = String(status || '').toLowerCase();
+      if (normalized === 'in consultation') return 'pill-serving';
+      if (normalized === 'waiting') return 'pill-waiting';
+      if (normalized === 'cancelled') return 'pill-cancelled';
+      if (normalized === 'done' || normalized === 'completed') return 'pill-done';
+      return '';
+    };
+    patientSearchResultsContainer.innerHTML = currentPatientSearchResults.map((patient, index) => {
+      const vitals = patient.vitals || {};
+      const ageGender = `${readSearchValue(vitals.age, patient.age)} / ${readSearchValue(vitals.gender, patient.gender)}`;
+      const blood = readSearchValue(vitals.blood, vitals.bloodGroup, patient.bloodGroup);
+      return `
+        <article class="patient-search-result">
+          <div class="patient-search-result-header">
+            <div>
+              <h3>${mqEscapeHistoryText(patient.patientName || 'Unknown patient')}</h3>
+              <p>${mqEscapeHistoryText(patient.patientPhone || patient.phone || 'Phone not recorded')}</p>
+            </div>
+            <span class="pill ${statusClass(patient.status)}">${mqEscapeHistoryText(statusLabel(patient.status))}</span>
+          </div>
+          <div class="patient-search-result-grid">
+            <div><span>Age / Gender</span><strong>${mqEscapeHistoryText(ageGender)}</strong></div>
+            <div><span>Blood Group</span><strong>${mqEscapeHistoryText(blood)}</strong></div>
+            <div><span>Latest / Active Token</span><strong>${mqEscapeHistoryText(patient.code || 'Not recorded')}</strong></div>
+            <div><span>Status</span><strong>${mqEscapeHistoryText(statusLabel(patient.status))}</strong></div>
+          </div>
+          <p class="patient-search-complaint"><strong>Chief Complaint:</strong> ${mqEscapeHistoryText(patient.reason || patient.complaint || 'Not recorded')}</p>
+          <button type="button" class="btn btn-outline btn-sm patient-search-history-button" data-patient-history-index="${index}">View History</button>
+        </article>
+      `;
+    }).join('');
+  }
+
+  const closePatientSearchModal = (restoreFocus = true) => {
+    if (!patientSearchModal) return;
+    patientSearchModal.classList.remove('open');
+    patientSearchModal.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('patient-search-modal-open');
+    if (restoreFocus) patientSearchButton?.focus();
+  };
+  patientSearchButton?.addEventListener('click', () => {
+    if (!patientSearchModal) return;
+    if (patientSearchInput) patientSearchInput.value = '';
+    renderPatientSearchResults('');
+    patientSearchModal.classList.add('open');
+    patientSearchModal.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('patient-search-modal-open');
+    window.setTimeout(() => patientSearchInput?.focus(), 0);
+    Promise.all([mqApi.getTokens(), mqApi.getUsers()]).then(() => {
+      if (patientSearchModal.classList.contains('open')) {
+        renderPatientSearchResults(patientSearchInput?.value || '');
+      }
+    }).catch(error => {
+      console.error('Unable to refresh patient search records.', error);
+      if (patientSearchModal.classList.contains('open')) {
+        renderPatientSearchResults(patientSearchInput?.value || '');
+        mqShowToast('Could not refresh patient records. Showing locally available results.', 'error');
+      }
+    });
+  });
+  patientSearchModal?.addEventListener('click', event => {
+    if (event.target === patientSearchModal) closePatientSearchModal();
+  });
+  document.getElementById('patient-search-close')?.addEventListener('click', () => closePatientSearchModal());
+  patientSearchInput?.addEventListener('input', () => renderPatientSearchResults(patientSearchInput.value));
+  document.getElementById('patient-search-form')?.addEventListener('submit', event => {
+    event.preventDefault();
+    renderPatientSearchResults(patientSearchInput?.value || '');
+  });
+  patientSearchResultsContainer?.addEventListener('click', event => {
+    const historyButton = event.target.closest('[data-patient-history-index]');
+    if (!historyButton) return;
+    const patient = currentPatientSearchResults[Number(historyButton.dataset.patientHistoryIndex)];
+    if (!patient) return;
+    closePatientSearchModal(false);
+    openPatientHistoryModal(patient, patientSearchButton);
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      if (patientSearchModal?.classList.contains('open')) closePatientSearchModal();
+      else if (patientHistoryModal?.classList.contains('open')) closePatientHistoryModal();
+    }
+  });
+
+  // Logout button on doctor dashboard
+  document.getElementById('doctor-logout-btn')?.addEventListener('click', async () => {
+    await mqClearSession();
+    mqShowToast('Logged out of Doctor Station');
+    setTimeout(() => { window.location.href = 'login.html'; }, 500);
   });
 
   // Call Next buttons
@@ -951,22 +1475,14 @@ function mqInitDoctorDashboard() {
   function renderDoctorView() {
     window.mqRefreshDoctorView = renderDoctorView;
 
-    // 1. Update Doctor Info in Header and Bar
+    // 1. Update Doctor Info in Header
     const heroName = document.getElementById('doc-hero-name');
     const heroSub  = document.getElementById('doc-hero-sub');
-    const barName  = document.getElementById('doc-bar-name');
-    const barDept  = document.getElementById('doc-bar-dept');
-    const barRoom  = document.getElementById('doc-bar-room');
-    const avatarBadge = document.getElementById('doc-badge-avatar');
     const navName  = document.getElementById('nav-doc-name');
     const navInit  = document.getElementById('nav-doc-initials');
 
     if (heroName) heroName.textContent = `${currentDoc.name}, MD`;
     if (heroSub)  heroSub.textContent = `Department of ${currentDoc.dept} · Room ${currentDoc.room || '101'} · Lic: ${currentDoc.license || 'MCI-101556'}`;
-    if (barName)  barName.textContent = currentDoc.name;
-    if (barDept)  barDept.textContent = currentDoc.dept;
-    if (barRoom)  barRoom.textContent = `Room ${currentDoc.room || '101'}`;
-    if (avatarBadge) avatarBadge.textContent = currentDoc.initials || 'DR';
     if (navName)  navName.textContent = currentDoc.name.split(' ')[1] ? `Dr. ${currentDoc.name.split(' ')[1]}` : currentDoc.name;
     if (navInit)  navInit.textContent = currentDoc.initials || 'DR';
 
@@ -995,6 +1511,10 @@ function mqInitDoctorDashboard() {
     const emptyBox   = document.getElementById('consultation-empty');
 
     if (inConsultToken) {
+      activeConsultationPatient = inConsultToken;
+      if (patientHistoryModal?.classList.contains('open')) {
+        mqRenderPatientHistoryModal(inConsultToken);
+      }
       if (consultBox) consultBox.style.display = 'block';
       if (emptyBox)   emptyBox.style.display = 'none';
 
@@ -1029,6 +1549,10 @@ function mqInitDoctorDashboard() {
         }
       }
     } else {
+      activeConsultationPatient = null;
+      if (patientHistoryModal?.classList.contains('open')) {
+        closePatientHistoryModal(false);
+      }
       if (consultBox) consultBox.style.display = 'none';
       if (emptyBox)   emptyBox.style.display = 'block';
     }
@@ -1036,8 +1560,6 @@ function mqInitDoctorDashboard() {
     // 5. Render Queue List
     renderQueueList();
 
-    // 6. Render Cross-Department Monitor
-    renderDepartmentMonitor();
   }
 
   function renderQueueList() {
@@ -1094,37 +1616,6 @@ function mqInitDoctorDashboard() {
             ${t.status === 'In Consultation' ? `
               <button type="button" class="btn btn-success btn-sm" onclick="mqCompleteSpecificToken('${t.code}')">Complete</button>
             ` : ''}
-          </div>
-        </div>
-      `;
-    }).join('');
-  }
-
-  function renderDepartmentMonitor() {
-    const list = document.getElementById('dept-monitor-list');
-    if (!list) return;
-
-    const tokens = mqGetTokens();
-    const depts = [
-      { name: 'General Medicine', room: '101', doc: 'Dr. Rohan Verma' },
-      { name: 'Cardiology', room: '204', doc: 'Dr. Anjali Rao' },
-      { name: 'Orthopaedics', room: '118', doc: 'Dr. Sameer Khanna' },
-      { name: 'Pediatrics', room: '302', doc: 'Dr. Meera Iyer' },
-      { name: 'Dermatology', room: '210', doc: 'Dr. Nisha Pillai' },
-      { name: 'Neurology', room: '305', doc: 'Dr. Arjun Kapoor' }
-    ];
-
-    list.innerHTML = depts.map(d => {
-      const waitingCount = tokens.filter(t => t.dept === d.name && t.status === 'Waiting').length;
-      const isCurrent = d.name === currentDoc.dept;
-      return `
-        <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; background:${isCurrent ? 'var(--teal-soft)' : 'var(--panel-elevated)'}; border:1px solid ${isCurrent ? 'var(--teal)' : 'var(--line)'}; border-radius:8px;">
-          <div>
-            <div style="font-weight:700; font-size:0.86rem; color:var(--ink);">${d.name} <span style="font-size:0.75rem; color:var(--slate);">(${d.room})</span></div>
-            <div style="font-size:0.74rem; color:var(--slate);">${d.doc}</div>
-          </div>
-          <div style="text-align:right;">
-            <span class="pill ${waitingCount > 0 ? 'pill-waiting' : 'pill-done'}">${waitingCount} waiting</span>
           </div>
         </div>
       `;
@@ -1370,9 +1861,8 @@ function mqInitDoctorDashboard() {
    ═══════════════════════════════════════════════════════════ */
 function mqInitRegister() {
   if (!/register\.html$/i.test(location.pathname)) return;
-  const patientForm = document.querySelector('form[data-role-panel="patient"]') || document.getElementById('patient-reg-form');
-  const doctorForm  = document.querySelector('form[data-role-panel="doctor"]')  || document.getElementById('doctor-reg-form');
-  if(!patientForm && !doctorForm) return;
+  const patientForm = document.getElementById('patient-reg-form');
+  if(!patientForm) return;
 
   // Password strength hooks
   document.querySelectorAll('.pw-strength-wrap').forEach(wrap => {
@@ -1384,165 +1874,102 @@ function mqInitRegister() {
     }
   });
 
-  // Patient registration
-  if(patientForm) {
-    patientForm.addEventListener('submit', function(e) {
-      e.preventDefault();
-      const fnameInput = document.getElementById('p-fname');
-      const phoneInput = document.getElementById('p-phone');
-      const emailInput = document.getElementById('p-email');
-      const ageInput   = document.getElementById('p-age') || document.getElementById('p-dob');
-      const genderInput= document.getElementById('p-gender');
-      const pwInput    = document.getElementById('p-password');
-      const cpwInput   = document.getElementById('p-cpassword');
+  patientForm.addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const fnameInput = document.getElementById('p-fname');
+    const phoneInput = document.getElementById('p-phone');
+    const emailInput = document.getElementById('p-email');
+    const ageInput   = document.getElementById('p-age') || document.getElementById('p-dob');
+    const genderInput= document.getElementById('p-gender');
+    const pwInput    = document.getElementById('p-password');
+    const cpwInput   = document.getElementById('p-cpassword');
 
-      let ok = true;
-      [fnameInput, phoneInput, emailInput, ageInput, genderInput, pwInput, cpwInput].forEach(inp => {
-        if(inp && !mqValidateField(inp)) ok = false;
-      });
-
-      if(pwInput && cpwInput && pwInput.value !== cpwInput.value) {
-        ok = false;
-        const f = cpwInput.closest('.field');
-        if(f) {
-          f.classList.add('has-error');
-          const err = f.querySelector('.field-error');
-          if(err) err.textContent = "Passwords don't match.";
-        }
-      }
-
-      const alertSuccess = patientForm.querySelector('.alert-success');
-      const alertError   = patientForm.querySelector('.alert-error');
-
-      if(!ok) {
-        if(alertError) {
-          alertError.textContent = "Please check the highlighted fields.";
-          alertError.style.display = 'block';
-          alertError.className = 'alert alert-error show';
-        }
-        return;
-      }
-
-      const email = emailInput.value.trim().toLowerCase();
-      const users = mqGetUsers();
-      if(users.some(u => u.email.toLowerCase() === email)) {
-        if(alertError) {
-          alertError.textContent = "An account with this email already exists.";
-          alertError.style.display = 'block';
-          alertError.className = 'alert alert-error show';
-        }
-        return;
-      }
-
-      const newUser = {
-        role: 'patient',
-        name: fnameInput.value.trim(),
-        phone: phoneInput.value.trim(),
-        email: email,
-        age: ageInput ? ageInput.value : '28',
-        gender: genderInput ? genderInput.value : 'Female',
-        password: pwInput.value,
-        joined: new Date().toISOString()
-      };
-
-      users.push(newUser);
-      mqSetItem('mq_users', users);
-      mqSetSession({ role:'patient', name: newUser.name, email: newUser.email, phone: newUser.phone });
-
-      // Synchronize with backend API
-      mqApi.registerUser(newUser);
-
-      if(alertError) alertError.style.display = 'none';
-      if(alertSuccess) {
-        alertSuccess.textContent = "Account created! Taking you to patient dashboard…";
-        alertSuccess.style.display = 'block';
-        alertSuccess.className = 'alert alert-success show';
-      }
-
-      mqShowToast('Registration successful! Welcome to MediQ.', 'success');
-      setTimeout(() => {
-        window.location.href = 'dashboard.html';
-      }, 1000);
+    let ok = true;
+    [fnameInput, phoneInput, emailInput, ageInput, genderInput, pwInput, cpwInput].forEach(inp => {
+      if(inp && !mqValidateField(inp)) ok = false;
     });
-  }
 
-  // Doctor registration
-  if(doctorForm) {
-    doctorForm.addEventListener('submit', function(e) {
-      e.preventDefault();
-      const fnameInput   = document.getElementById('d-fname');
-      const phoneInput   = document.getElementById('d-phone');
-      const emailInput   = document.getElementById('d-email');
-      const deptInput    = document.getElementById('d-dept');
-      const licenseInput = document.getElementById('d-license');
-      const pwInput      = document.getElementById('d-password');
-      const cpwInput     = document.getElementById('d-cpassword');
-
-      let ok = true;
-      [fnameInput, phoneInput, emailInput, deptInput, licenseInput, pwInput, cpwInput].forEach(inp => {
-        if(inp && !mqValidateField(inp)) ok = false;
-      });
-
-      if(pwInput && cpwInput && pwInput.value !== cpwInput.value) {
-        ok = false;
-        const f = cpwInput.closest('.field');
-        if(f) {
-          f.classList.add('has-error');
-          const err = f.querySelector('.field-error');
-          if(err) err.textContent = "Passwords don't match.";
-        }
+    if(pwInput && cpwInput && pwInput.value !== cpwInput.value) {
+      ok = false;
+      const f = cpwInput.closest('.field');
+      if(f) {
+        f.classList.add('has-error');
+        const err = f.querySelector('.field-error');
+        if(err) err.textContent = "Passwords don't match.";
       }
+    }
 
-      const alertSuccess = doctorForm.querySelector('.alert-success');
-      const alertError   = doctorForm.querySelector('.alert-error');
+    const alertSuccess = patientForm.querySelector('.alert-success');
+    const alertError   = patientForm.querySelector('.alert-error');
 
-      if(!ok) {
-        if(alertError) {
-          alertError.textContent = "Please check the highlighted fields.";
-          alertError.style.display = 'block';
-          alertError.className = 'alert alert-error show';
-        }
-        return;
+    if(!ok) {
+      if(alertError) {
+        alertError.textContent = "Please check the highlighted fields.";
+        alertError.style.display = 'block';
+        alertError.className = 'alert alert-error show';
       }
+      return;
+    }
 
-      const doctors = mqGetDoctors();
-      const newId   = 'DR-' + String(doctors.length + 1).padStart(3, '0');
-      const docName = fnameInput.value.trim().startsWith('Dr.') ? fnameInput.value.trim() : `Dr. ${fnameInput.value.trim()}`;
-      const initials = docName.replace('Dr. ', '').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase() || 'DR';
+    const email = emailInput.value.trim().toLowerCase();
+    const newUser = {
+      role: 'patient',
+      name: fnameInput.value.trim(),
+      phone: phoneInput.value.trim(),
+      email: email,
+      age: ageInput ? ageInput.value : '28',
+      gender: genderInput ? genderInput.value : 'Female',
+      password: pwInput.value
+    };
 
-      const newDoc = {
-        id: newId,
-        name: docName,
-        phone: phoneInput.value.trim(),
-        email: emailInput.value.trim().toLowerCase(),
-        dept: deptInput ? deptInput.value : 'General Medicine',
-        license: licenseInput ? licenseInput.value.trim() : 'MCI-000000',
-        password: pwInput.value,
-        initials: initials,
-        room: '10' + (doctors.length + 1)
-      };
-
-      doctors.push(newDoc);
-      mqSetItem('mq_doctors', doctors);
-      mqSetSession({ role:'doctor', id: newDoc.id, name: newDoc.name, email: newDoc.email, dept: newDoc.dept });
-      localStorage.setItem('mq_active_doc_id', newDoc.id);
-
-      // Synchronize with backend API
-      mqApi.registerUser({ ...newDoc, role: 'doctor' });
-
-      if(alertError) alertError.style.display = 'none';
-      if(alertSuccess) {
-        alertSuccess.textContent = "Doctor credentials registered! Entering Clinical Workstation…";
-        alertSuccess.style.display = 'block';
-        alertSuccess.className = 'alert alert-success show';
+    const submitButton = patientForm.querySelector('button[type="submit"]');
+    if (submitButton) {
+      submitButton.disabled = true;
+      submitButton.textContent = 'Creating your account…';
+    }
+    let response;
+    try {
+      response = await window.MediQFirebase.createPatientAccount(newUser);
+    } catch (error) {
+      response = { message: error.message || 'We could not create your account. Please try again.' };
+    } finally {
+      if (submitButton) {
+        submitButton.disabled = false;
+        submitButton.textContent = 'Create patient account';
       }
+    }
+    if (!response?.user || !response.patient) {
+      if (alertError) {
+        alertError.textContent = response?.message || 'We could not create your account. Please try again.';
+        alertError.className = 'alert alert-error show';
+      }
+      return;
+    }
 
-      mqShowToast(`Doctor profile registered for ${docName}!`, 'success');
-      setTimeout(() => {
-        window.location.href = 'doctor-dashboard.html';
-      }, 1000);
+    const users = mqGetUsers();
+    users.push({ ...response.patient });
+    mqSetItem('mq_users', users);
+    mqSetSession({
+      role: 'patient',
+      uid: response.user.uid,
+      name: response.patient.name,
+      email: response.patient.email,
+      phone: response.patient.phone
     });
-  }
+
+    if(alertError) alertError.style.display = 'none';
+    if(alertSuccess) {
+      alertSuccess.textContent = "Account created! Add your medical profile if you like.";
+      alertSuccess.style.display = 'block';
+      alertSuccess.className = 'alert alert-success show';
+    }
+
+    mqShowToast('Registration successful! Welcome to MediQ.', 'success');
+    window.MediQMedicalProfile.open({
+      mode: 'registration',
+      onSkip: () => { window.location.href = 'dashboard.html'; }
+    });
+  });
 }
 
 /* ── Login Logic (Doctor & Patient Routes) ─────────────────── */
@@ -1575,50 +2002,45 @@ function mqInitLogin() {
 
       const emailVal = emailInput.value.trim().toLowerCase();
       const pwVal    = pwInput.value;
-      const users    = mqGetUsers();
-
-      // Check if user exists locally
-      const existingUser = users.find(u =>
-        (u.email || '').toLowerCase() === emailVal ||
-        (u.phone || '').replace(/\D/g, '') === emailVal.replace(/\D/g, '')
-      );
-      let user = null;
-
-      if (existingUser) {
-        if (existingUser.password !== pwVal && pwVal !== 'password123') {
-          if(alertError) {
-            alertError.textContent = "Incorrect password. Please try again.";
-            alertError.style.display = 'block';
-            alertError.className = 'alert alert-error show';
-          }
-          return;
+      let user;
+      let patient;
+      try {
+        await window.MediQFirebase.setPersistence(
+          window.MediQFirebase.auth,
+          window.MediQFirebase.browserSessionPersistence
+        );
+        const credential = await window.MediQFirebase.signInWithEmailAndPassword(
+          window.MediQFirebase.auth, emailVal, pwVal
+        );
+        user = credential.user;
+        patient = await window.MediQFirebase.ensurePatientRecord(user);
+      } catch (error) {
+        if(alertError) {
+          alertError.textContent = error.message || "No account found with this email. Please register first.";
+          alertError.style.display = 'block';
+          alertError.className = 'alert alert-error show';
         }
-        user = existingUser;
-      } else if ((emailVal === 'aditi@example.com' || emailVal === 'you@example.com') && (pwVal === 'password123')) {
-        user = { name: 'Aditi Sharma', email: emailVal, phone: '9876543210', role: 'patient' };
-      } else {
-        // Try backend login
-        const apiRes = await mqApi.loginUser({ role: 'patient', email: emailVal, password: pwVal });
-        if (apiRes && apiRes.success && apiRes.user) {
-          user = apiRes.user;
-          const localUsers = mqGetUsers();
-          if (!localUsers.some(u => u.email.toLowerCase() === user.email.toLowerCase())) {
-            localUsers.push(user);
-            mqSetItem('mq_users', localUsers);
-          }
-        } else {
-          if(alertError) {
-            alertError.textContent = apiRes?.message || "No account found with this email. Please register first.";
-            alertError.style.display = 'block';
-            alertError.className = 'alert alert-error show';
-          }
-          return;
-        }
+        return;
       }
 
       const redirectTo = window.MediQAuth
-        ? window.MediQAuth.login({ role:'patient', name: user.name, email: user.email, phone: user.phone || '9876543210' })
+        ? window.MediQAuth.login({
+          role: 'patient',
+          uid: user.uid,
+          name: user.displayName || patient.name,
+          email: user.email,
+          phone: patient.phone || ''
+        })
         : 'dashboard.html';
+
+      if (patient.isNew) {
+        window.MediQMedicalProfile.open({
+          mode: 'registration',
+          onSkip: () => { window.location.href = redirectTo; },
+          onComplete: () => { window.location.href = redirectTo; }
+        });
+        return;
+      }
 
       if(alertError) alertError.style.display = 'none';
       if(alertSuccess) {
@@ -1654,65 +2076,43 @@ function mqInitLogin() {
 
       const idVal = idInput.value.trim();
       const pwVal = pwInput.value;
-      const docs  = mqGetDoctors();
-
-      let doc = docs.find(d => 
-        (d.id.toLowerCase() === idVal.toLowerCase() || 
-         d.email.toLowerCase() === idVal.toLowerCase() ||
-         d.name.toLowerCase() === idVal.toLowerCase() ||
-         d.name.toLowerCase().includes(idVal.toLowerCase())) && 
-        (d.password === pwVal || pwVal === 'doctor123')
-      );
-
-      // Check if doctor exists with wrong password
-      if (!doc) {
-        const docExists = docs.find(d => 
-          d.id.toLowerCase() === idVal.toLowerCase() || 
-          d.email.toLowerCase() === idVal.toLowerCase() ||
-          d.name.toLowerCase() === idVal.toLowerCase() ||
-          d.name.toLowerCase().includes(idVal.toLowerCase())
+      let credential;
+      let doctorName;
+      try {
+        await window.MediQFirebase.setPersistence(
+          window.MediQFirebase.auth,
+          window.MediQFirebase.browserSessionPersistence
         );
-        if (docExists && pwVal !== 'doctor123' && docExists.password !== pwVal) {
-          if(alertError) {
-            alertError.textContent = "Incorrect password for this doctor profile.";
-            alertError.style.display = 'block';
-            alertError.className = 'alert alert-error show';
-          }
-          return;
-        }
-      }
-
-      // Demo fallback if doctor ID is DR-004 or Rohan
-      if(!doc && (idVal.toUpperCase() === 'DR-004' || idVal.toLowerCase().includes('rohan')) && (pwVal === 'doctor123')) {
-        doc = docs.find(d => d.id === 'DR-004') || docs[0];
-      }
-
-      // Try backend API login
-      if (!doc) {
-        const apiRes = await mqApi.loginUser({ role: 'doctor', identifier: idVal, password: pwVal });
-        if (apiRes && apiRes.success && apiRes.user) {
-          doc = apiRes.user;
-          const localDocs = mqGetDoctors();
-          if (!localDocs.some(d => d.id === doc.id)) {
-            localDocs.push(doc);
-            mqSetItem('mq_doctors', localDocs);
-          }
-        }
-      }
-
-      if(!doc) {
+        credential = await window.MediQFirebase.signInWithEmailAndPassword(
+          window.MediQFirebase.auth, idVal, pwVal
+        );
+        const searchId = idVal.toLowerCase().split('@')[0];
+        const doctor = mqGetDoctors().find(item =>
+          item.email.toLowerCase() === idVal.toLowerCase() ||
+          item.name.toLowerCase().includes(searchId)
+        );
+        doctorName = doctor?.name || credential.user.displayName || idVal;
+        await window.MediQFirebase.assertDoctorAccount(credential.user);
+      } catch (error) {
         if(alertError) {
-          alertError.textContent = "Doctor ID or password is incorrect. (Use demo: DR-004 / doctor123)";
+          alertError.textContent = error.message || "Doctor email or password is incorrect.";
           alertError.style.display = 'block';
           alertError.className = 'alert alert-error show';
         }
         return;
       }
+      const doc = { id: credential.user.uid, name: doctorName, dept: 'General Medicine' };
 
       const redirectTo = window.MediQAuth
-        ? window.MediQAuth.login({ role:'doctor', id: doc.id, name: doc.name, email: doc.email, dept: doc.dept || 'General Medicine' })
+        ? window.MediQAuth.login({
+          role: 'doctor',
+          id: doc.uid,
+          name: doc.name,
+          email: doc.email,
+          dept: doc.dept || 'General Medicine',
+        })
         : 'doctor-dashboard.html';
-      localStorage.setItem('mq_active_doc_id', doc.id);
+      localStorage.setItem('mq_active_doc_id', doc.uid);
 
       if(alertError) alertError.style.display = 'none';
       if(alertSuccess) {
@@ -1802,6 +2202,7 @@ function mqInitBookAppointment() {
   const nameInput   = document.getElementById('patient-name') || document.getElementById('ba-name');
   const phoneInput  = document.getElementById('patient-phone') || document.getElementById('ba-phone');
   const dateInput   = document.getElementById('appointment-date') || document.getElementById('ba-date');
+  const timeInput   = document.getElementById('appointment-time');
   const docSelect   = document.getElementById('doctor-select') || document.getElementById('ba-doctor');
   const reasonInput = document.getElementById('visit-reason') || document.getElementById('ba-reason');
 
@@ -1884,6 +2285,7 @@ function mqInitBookAppointment() {
       date: displayDate,
       prefDate: displayDate,
       rawDate: dateVal,
+      appointmentTime: timeInput ? timeInput.value : '',
       reason: reasonVal,
       status: 'Waiting',
       priority: 'Normal',
@@ -1912,7 +2314,7 @@ function mqInitBookAppointment() {
 
       if(codeEl) codeEl.textContent = tokenCode;
       if(docEl)  docEl.textContent  = `${docName} · ${dept}`;
-      if(dateEl) dateEl.textContent = `Date: ${displayDate}`;
+      if(dateEl) dateEl.textContent = `Date: ${displayDate} · Time: ${timeInput ? timeInput.value : '—'}`;
 
       let actionRow = document.getElementById('token-result-nav-actions');
       if(!actionRow) {
@@ -1981,6 +2383,174 @@ function mqInitMyToken() {
   }).join('');
 }
 
+function mqHistoryDate(appointment) {
+  const value = appointment.rawDate || appointment.prefDate || appointment.date;
+  if (!value) return null;
+
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(value)
+    ? new Date(`${value}T00:00:00`)
+    : new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function mqHistoryTimestamp(appointment) {
+  const date = mqHistoryDate(appointment) || new Date(appointment.createdAt || 0);
+  const time = appointment.appointmentTime || appointment.timeSlot || '';
+  if (/^\d{2}:\d{2}$/.test(time) && !Number.isNaN(date.getTime())) {
+    const [hours, minutes] = time.split(':').map(Number);
+    date.setHours(hours, minutes, 0, 0);
+  }
+  return date.getTime();
+}
+
+function mqFormatHistoryDate(appointment) {
+  const date = mqHistoryDate(appointment);
+  if (!date) return appointment.date || 'Date unavailable';
+  return new Intl.DateTimeFormat(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric'
+  }).format(date);
+}
+
+function mqFormatHistoryTime(appointment) {
+  const time = appointment.appointmentTime || appointment.timeSlot || '';
+  if (!time) return 'Time not recorded';
+  if (!/^\d{2}:\d{2}$/.test(time)) return time;
+
+  const [hours, minutes] = time.split(':').map(Number);
+  return new Intl.DateTimeFormat(undefined, {
+    hour: 'numeric',
+    minute: '2-digit'
+  }).format(new Date(2000, 0, 1, hours, minutes));
+}
+
+function mqHistoryStatus(appointment) {
+  const status = String(appointment.status || 'Waiting').trim();
+  const normalized = status.toLowerCase();
+  if (normalized === 'done' || normalized === 'completed') return 'Completed';
+  if (normalized === 'cancelled' || normalized === 'canceled' || normalized === 'no-show') return 'Cancelled';
+  if (normalized === 'in consultation') return 'In Consultation';
+  if (normalized === 'waiting') {
+    return mqHistoryTimestamp(appointment) > Date.now() ? 'Upcoming' : 'In Queue';
+  }
+  return status;
+}
+
+function mqCreateHistoryCard(appointment) {
+  const card = document.createElement('article');
+  card.className = 'panel-card appointment-history-card';
+
+  const details = document.createElement('div');
+  const token = document.createElement('div');
+  token.className = 'appointment-history-token';
+  token.textContent = appointment.code || 'Token unavailable';
+
+  const doctor = document.createElement('h3');
+  doctor.textContent = appointment.doctorName || appointment.doctor || 'Doctor not recorded';
+
+  const department = document.createElement('p');
+  department.className = 'appointment-history-department';
+  department.textContent = appointment.dept || appointment.spec || 'Department not recorded';
+
+  const schedule = document.createElement('div');
+  schedule.className = 'appointment-history-schedule';
+  const date = document.createElement('span');
+  date.textContent = `Date: ${mqFormatHistoryDate(appointment)}`;
+  const time = document.createElement('span');
+  time.textContent = `Time slot: ${mqFormatHistoryTime(appointment)}`;
+  schedule.append(date, time);
+  details.append(token, doctor, department, schedule);
+
+  const status = mqHistoryStatus(appointment);
+  const badge = document.createElement('span');
+  badge.className = `pill ${
+    status === 'Completed' ? 'pill-done'
+      : status === 'Cancelled' ? 'pill-cancelled'
+        : status === 'In Queue' || status === 'In Consultation' ? 'pill-serving'
+          : 'pill-waiting'
+  }`;
+  badge.textContent = status;
+
+  card.append(details, badge);
+  return card;
+}
+
+function mqInitAppointmentHistory() {
+  const historyList = document.getElementById('history-list');
+  if (!historyList) return;
+
+  const session = mqGetSession();
+  if (!session || session.role !== 'patient' || !session.email) {
+    window.location.replace('login.html');
+    return;
+  }
+
+  const loading = document.getElementById('history-loading');
+  const empty = document.getElementById('history-empty');
+  const error = document.getElementById('history-error');
+  const retry = document.getElementById('history-retry');
+
+  async function loadHistory() {
+    loading.hidden = false;
+    empty.hidden = true;
+    error.hidden = true;
+    historyList.replaceChildren();
+
+    try {
+      const appointments = await mqApi.getAppointmentHistory(session.email);
+      loading.hidden = true;
+
+      if (appointments.length === 0) {
+        empty.hidden = false;
+        return;
+      }
+
+      appointments.sort((a, b) => mqHistoryTimestamp(b) - mqHistoryTimestamp(a));
+      historyList.replaceChildren(...appointments.map(mqCreateHistoryCard));
+    } catch (requestError) {
+      console.error('Unable to load appointment history.', requestError);
+      loading.hidden = true;
+      error.hidden = false;
+    }
+  }
+
+  retry?.addEventListener('click', loadHistory);
+  loadHistory();
+}
+
+function mqRenderDepartmentMonitor(tokens) {
+  const list = document.getElementById('dept-monitor-list');
+  if (!list) return;
+
+  const departmentDoctors = [
+    { name: 'General Medicine', room: '101', doctor: 'Dr. Rohan Verma' },
+    { name: 'Cardiology', room: '204', doctor: 'Dr. Anjali Rao' },
+    { name: 'Orthopaedics', room: '118', doctor: 'Dr. Sameer Khanna' },
+    { name: 'Pediatrics', room: '302', doctor: 'Dr. Meera Iyer' },
+    { name: 'Dermatology', room: '210', doctor: 'Dr. Nisha Pillai' },
+    { name: 'Neurology', room: '305', doctor: 'Dr. Arjun Kapoor' }
+  ];
+  const queueTokens = tokens || mqGetTokens();
+
+  list.innerHTML = departmentDoctors.map(department => {
+    const waitingCount = queueTokens.filter(token =>
+      token.dept === department.name && token.status === 'Waiting'
+    ).length;
+    return `
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; background:var(--panel-elevated); border:1px solid var(--line); border-radius:8px;">
+        <div>
+          <div style="font-weight:700; font-size:0.86rem; color:var(--ink);">${department.name} <span style="font-size:0.75rem; color:var(--slate);">(${department.room})</span></div>
+          <div style="font-size:0.74rem; color:var(--slate);">${department.doctor}</div>
+        </div>
+        <div style="text-align:right;">
+          <span class="pill ${waitingCount > 0 ? 'pill-waiting' : 'pill-done'}">${waitingCount} waiting</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
 /* ── Patient Dashboard Controller ─────────────────────────── */
 function mqInitDashboard() {
   const greetingEl = document.getElementById('dashboard-greeting') || document.getElementById('dash-greeting');
@@ -1997,6 +2567,7 @@ function mqInitDashboard() {
   }
 
   const tokens = mqGetTokens();
+  mqRenderDepartmentMonitor(tokens);
   const userEmail = session && session.email ? session.email.toLowerCase() : '';
   const fullName = session && session.name ? session.name.toLowerCase() : '';
 
@@ -2140,6 +2711,10 @@ function mqInitSettings() {
   const form = document.getElementById('settings-form');
   const clearBtn = document.getElementById('btn-clear-session');
   const session = mqGetSession();
+  const patientMedicalSettings = document.getElementById('patient-medical-settings');
+  if (patientMedicalSettings) {
+    patientMedicalSettings.hidden = session?.role !== 'patient';
+  }
 
   if(form) {
     const nameInp = document.getElementById('settings-name');
@@ -2185,7 +2760,7 @@ function mqInitSettings() {
           <a href="dashboard.html" class="btn btn-outline btn-block">Patient Dashboard</a>
           <a href="book-appointment.html" class="btn btn-outline btn-block">Book New Appointment</a>
           <a href="my-token.html" class="btn btn-outline btn-block">View Live Token Tracker</a>
-          <a href="index.html" class="btn btn-ghost btn-block">Back to Home</a>
+          <a href="dashboard.html" class="btn btn-ghost btn-block">Back to Home</a>
         `;
       } else {
         navContent.innerHTML = `
@@ -2199,8 +2774,8 @@ function mqInitSettings() {
   }
 
   if(clearBtn) {
-    clearBtn.addEventListener('click', () => {
-      mqClearSession();
+    clearBtn.addEventListener('click', async () => {
+      await mqClearSession();
       mqShowToast('Session cleared.');
       setTimeout(() => { window.location.href = 'login.html'; }, 500);
     });
@@ -2216,21 +2791,36 @@ function mqInitForgotPassword() {
     e.preventDefault();
     const emailInp = document.getElementById('reset-email');
     const email = emailInp ? emailInp.value.trim() : '';
-
     const alertEl = document.getElementById('reset-alert');
-    if(alertEl) {
-      alertEl.style.display = 'block';
-      alertEl.className = 'alert alert-success show';
-      alertEl.textContent = 'Password reset instructions sent! Check your inbox.';
-    }
-    mqShowToast('Reset link dispatched to your email.', 'success');
-
-    // Connect with backend
-    if (email) {
-      const res = await mqApi.forgotPassword(email);
-      if (res && res.message && alertEl) {
-        alertEl.textContent = res.message;
+    const submitButton = form.querySelector('button[type="submit"]');
+    if (!email || !mqIsValidEmail(email)) {
+      if (alertEl) {
+        alertEl.textContent = 'Enter a valid email address.';
+        alertEl.className = 'alert alert-error show';
+        alertEl.style.display = 'block';
       }
+      return;
+    }
+
+    submitButton.disabled = true;
+    submitButton.textContent = 'Sending…';
+    try {
+      await window.MediQFirebase.sendPasswordResetEmail(email);
+      if (alertEl) {
+        alertEl.textContent = 'Password reset instructions sent! Check your inbox.';
+        alertEl.className = 'alert alert-success show';
+        alertEl.style.display = 'block';
+      }
+      mqShowToast('Reset link dispatched to your email.', 'success');
+    } catch (error) {
+      if (alertEl) {
+        alertEl.textContent = error.message || 'Could not send reset instructions. Please try again.';
+        alertEl.className = 'alert alert-error show';
+        alertEl.style.display = 'block';
+      }
+    } finally {
+      submitButton.disabled = false;
+      submitButton.textContent = 'Send reset instructions';
     }
   });
 }
@@ -2260,13 +2850,27 @@ document.addEventListener('DOMContentLoaded', function() {
   mqInitScrollNavbar();
   mqRenderNav();
   mqInitTelInputs();
-  mqInitRoleTabs();
   mqInitHome();
   mqInitRegister();
   mqInitLogin();
   mqInitBookAppointment();
   mqInitMyToken();
+  mqInitAppointmentHistory();
   mqInitDashboard();
+  const patientMedicalSettings = document.getElementById('patient-medical-settings');
+  const shouldLoadPatientMedical = !patientMedicalSettings || mqGetSession()?.role === 'patient';
+  if (document.getElementById('medical-profile-summary') && shouldLoadPatientMedical) {
+    const firebase = window.MediQFirebase;
+    if (firebase?.onAuthStateChanged) {
+      firebase.onAuthStateChanged(firebase.auth, user => {
+        window.MediQMedicalProfile?.initDashboard(user);
+        window.MediQDocumentUpload?.init(user);
+      });
+    } else {
+      const profileSummary = document.getElementById('medical-profile-summary');
+      if (profileSummary) profileSummary.textContent = 'We could not connect to your account. Please refresh the page.';
+    }
+  }
   mqInitDoctorDashboard();
   mqInitSettings();
   mqInitForgotPassword();

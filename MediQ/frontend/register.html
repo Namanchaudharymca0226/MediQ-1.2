@@ -23,6 +23,7 @@
     <ul class="nav-links">
       <li><a href="index.html">Home</a></li>
       <li><a href="book-appointment.html">Book Appointment</a></li>
+      <li data-patient-history-link hidden><a href="history.html">My History</a></li>
       <li><a href="my-token.html">Live Queue</a></li>
       <li><a href="login.html">Login</a></li>
     </ul>
@@ -41,7 +42,7 @@
     <div>
       <div class="eyebrow-plain">Join MediQ</div>
       <h2>One account. Every future visit, one token away.</h2>
-      <p>Registering takes under a minute, and doctors get an approval step before their profile goes live.</p>
+      <p>Sign up as a patient to book appointments and manage your queue.</p>
     </div>
     <div class="board">
       <div class="board-title"><span>THIS WEEK</span><span>128 REGISTERED</span></div>
@@ -49,25 +50,15 @@
         <span class="token-code">+42</span>
         <span class="token-meta"><div class="token-dept">New patients</div><div class="token-status">Last 7 days</div></span>
       </div>
-      <div class="board-row">
-        <span class="token-code">+3</span>
-        <span class="token-meta"><div class="token-dept">New doctors</div><div class="token-status">Pending review</div></span>
-      </div>
     </div>
   </div>
 
   <div class="auth-form-side">
     <div class="auth-card">
       <h1>Create an account</h1>
-      <p>Choose your role to continue.</p>
+      <p>Sign up as a patient to book appointments and manage your queue.</p>
 
-      <div class="role-tabs">
-        <button type="button" class="role-tab active" data-role="patient">Patient</button>
-        <button type="button" class="role-tab" data-role="doctor">Doctor</button>
-      </div>
-
-      <!-- Patient registration -->
-      <form data-role-panel="patient" data-simulate data-redirect="login.html" style="display:block;">
+      <form id="patient-reg-form" data-simulate data-redirect="login.html">
         <div class="alert alert-success">Account created. Redirecting you to log in…</div>
         <div class="alert alert-error">Please check the highlighted fields.</div>
 
@@ -106,7 +97,7 @@
         <div class="form-grid">
           <div class="field">
             <label for="p-password">Password</label>
-            <input type="password" id="p-password" name="password" placeholder="••••••••" required>
+            <input type="password" id="p-password" name="password" placeholder="At least 6 characters" minlength="6" required>
           </div>
           <div class="field">
             <label for="p-cpassword">Confirm password</label>
@@ -118,67 +109,17 @@
         <button type="submit" class="btn btn-primary btn-block">Create patient account</button>
       </form>
 
-      <!-- Doctor registration -->
-      <form data-role-panel="doctor" data-simulate data-redirect="login.html" style="display:none;">
-        <div class="alert alert-success">Application submitted. We'll email you once it's approved.</div>
-        <div class="alert alert-error">Please check the highlighted fields.</div>
-
-        <div class="form-grid">
-          <div class="field">
-            <label for="d-fname">Full name</label>
-            <input type="text" id="d-fname" name="full_name" placeholder="Dr. Rohan Verma" required>
-          </div>
-          <div class="field">
-            <label for="d-phone">Phone number</label>
-            <input type="tel" id="d-phone" name="phone" placeholder="98765 43210" required>
-          </div>
-        </div>
-
-        <div class="field">
-          <label for="d-email">Hospital email</label>
-          <input type="email" id="d-email" name="email" placeholder="you@hospital.com" required>
-        </div>
-
-        <div class="form-grid">
-          <div class="field">
-            <label for="d-dept">Department</label>
-            <select id="d-dept" name="department" required>
-              <option value="">Select</option>
-              <option>Cardiology</option>
-              <option>Orthopaedics</option>
-              <option>Pediatrics</option>
-              <option>General Medicine</option>
-              <option>Dermatology</option>
-              <option>Neurology</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="d-license">Medical license no.</label>
-            <input type="text" id="d-license" name="license" placeholder="MCI-098234" required>
-          </div>
-        </div>
-
-        <div class="form-grid">
-          <div class="field">
-            <label for="d-password">Password</label>
-            <input type="password" id="d-password" name="password" placeholder="••••••••" required>
-          </div>
-          <div class="field">
-            <label for="d-cpassword">Confirm password</label>
-            <input type="password" id="d-cpassword" name="confirm_password" placeholder="••••••••" required>
-            <div class="field-error">Passwords don't match.</div>
-          </div>
-        </div>
-
-        <button type="submit" class="btn btn-teal btn-block">Submit doctor application</button>
-      </form>
-
       <div class="auth-switch">Already have an account? <a href="login.html" class="link-teal">Log in</a></div>
     </div>
   </div>
 </div>
 
+<div id="medical-profile-modal-root"></div>
+
 <script src="auth.js"></script>
+<script type="module" src="firebase-client.js"></script>
+<script src="medical-profile.js"></script>
+<script src="document-upload.js"></script>
 <script src="script.js"></script>
 </body>
 </html>

@@ -194,7 +194,7 @@
       "dept": "General Medicine",
       "date": "18 Nov 2026",
       "prefDate": "18 Nov 2026",
-      "status": "In Consultation",
+      "status": "Done",
       "reason": "High fever, sore throat and dry cough for 3 days",
       "priority": "Normal",
       "vitals": {
@@ -216,7 +216,7 @@
       "dept": "General Medicine",
       "date": "18 Nov 2026",
       "prefDate": "18 Nov 2026",
-      "status": "Waiting",
+      "status": "Done",
       "reason": "Severe migraine, nausea & photophobia",
       "priority": "Urgent",
       "vitals": {
@@ -238,7 +238,7 @@
       "dept": "General Medicine",
       "date": "18 Nov 2026",
       "prefDate": "18 Nov 2026",
-      "status": "Waiting",
+      "status": "Done",
       "reason": "Diabetes routine 3-month follow-up review",
       "priority": "Normal",
       "vitals": {
@@ -260,7 +260,7 @@
       "dept": "General Medicine",
       "date": "18 Nov 2026",
       "prefDate": "18 Nov 2026",
-      "status": "Waiting",
+      "status": "Done",
       "reason": "Acute abdominal cramping after food",
       "priority": "Normal",
       "vitals": {
@@ -370,7 +370,7 @@
       "prefDate": "19 Nov 2026",
       "rawDate": "2026-11-19",
       "reason": "General Consultation",
-      "status": "Waiting",
+      "status": "Done",
       "priority": "Normal",
       "vitals": {
         "age": "28",
@@ -394,7 +394,7 @@
       "prefDate": "19 Nov 2026",
       "rawDate": "2026-11-19",
       "reason": "General Consultation",
-      "status": "Waiting",
+      "status": "Done",
       "priority": "Normal",
       "vitals": {
         "age": "28",
@@ -418,7 +418,7 @@
       "prefDate": "19 Nov 2026",
       "rawDate": "2026-11-19",
       "reason": "Cold flu",
-      "status": "Waiting",
+      "status": "Done",
       "priority": "Normal",
       "vitals": {
         "age": "28",
@@ -442,7 +442,7 @@
       "prefDate": "19 Nov 2026",
       "rawDate": "2026-11-19",
       "reason": "Cold flu",
-      "status": "Waiting",
+      "status": "Done",
       "priority": "Normal",
       "vitals": {
         "age": "28",
@@ -466,7 +466,7 @@
       "prefDate": "19 Nov 2026",
       "rawDate": "2026-11-19",
       "reason": "Cold flu",
-      "status": "Waiting",
+      "status": "Done",
       "priority": "Normal",
       "vitals": {
         "age": "28",
@@ -490,7 +490,7 @@
       "prefDate": "22 Dec 2026",
       "rawDate": "2026-12-22",
       "reason": "Routine check up",
-      "status": "Waiting",
+      "status": "In Consultation",
       "priority": "Normal",
       "vitals": {
         "age": "28",
@@ -551,6 +551,54 @@
       "event": "DOCTOR_REGISTERED",
       "details": "Registered new doctor Dr. NAMAN CHAUDHARY (DR-007)",
       "timestamp": "2026-11-19T05:23:45.397Z"
+    },
+    {
+      "id": 9,
+      "event": "TOKEN_CALLED",
+      "details": "Doctor Dr. Rohan Verma called token G-232 (Vikram Sengupta)",
+      "timestamp": "2026-12-23T06:04:13.897Z"
+    },
+    {
+      "id": 10,
+      "event": "TOKEN_UPDATED",
+      "details": "Token G-233 updated. Status: In Consultation",
+      "timestamp": "2026-12-23T06:08:38.298Z"
+    },
+    {
+      "id": 11,
+      "event": "TOKEN_UPDATED",
+      "details": "Token G-234 updated. Status: In Consultation",
+      "timestamp": "2026-12-23T06:08:39.166Z"
+    },
+    {
+      "id": 12,
+      "event": "TOKEN_UPDATED",
+      "details": "Token G-238 updated. Status: In Consultation",
+      "timestamp": "2026-12-23T06:08:39.833Z"
+    },
+    {
+      "id": 13,
+      "event": "TOKEN_UPDATED",
+      "details": "Token G-240 updated. Status: In Consultation",
+      "timestamp": "2026-12-23T06:08:40.939Z"
+    },
+    {
+      "id": 14,
+      "event": "TOKEN_UPDATED",
+      "details": "Token G-241 updated. Status: In Consultation",
+      "timestamp": "2026-12-23T06:08:41.822Z"
+    },
+    {
+      "id": 15,
+      "event": "TOKEN_UPDATED",
+      "details": "Token G-239 updated. Status: In Consultation",
+      "timestamp": "2026-12-23T06:08:42.543Z"
+    },
+    {
+      "id": 16,
+      "event": "TOKEN_UPDATED",
+      "details": "Token G-242 updated. Status: In Consultation",
+      "timestamp": "2026-12-23T06:08:42.998Z"
     }
   ]
 }

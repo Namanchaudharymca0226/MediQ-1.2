@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Appointment History — MediQ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="navbar">
+  <div class="container nav-inner">
+    <a href="index.html" class="logo">
+      <span class="logo-mark">MQ</span>
+      MediQ
+    </a>
+    <button class="nav-toggle" aria-label="Toggle navigation">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </button>
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="book-appointment.html">Book Appointment</a></li>
+      <li data-patient-history-link hidden><a href="history.html" class="active">My History</a></li>
+      <li><a href="my-token.html">Live Queue</a></li>
+      <li><a href="login.html">Login</a></li>
+    </ul>
+    <div class="nav-cta">
+      <a href="login.html" class="btn btn-primary btn-sm">Login</a>
+      <a href="settings.html" class="nav-icon-btn" aria-label="Settings" title="Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-.33-1.82 1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l.06.06a1.65 1.65 0 00.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+      </a>
+    </div>
+  </div>
+</header>
+
+<div class="app-header">
+  <div class="container">
+    <h1>My Appointment History</h1>
+    <p>Review your past and upcoming appointments in one place.</p>
+  </div>
+</div>
+
+<main class="app-body">
+  <div class="container">
+    <section class="panel-card">
+      <div class="panel-card-header">
+        <div>
+          <h2>Appointments</h2>
+          <div class="history-intro">Your appointments are sorted by date, newest first.</div>
+        </div>
+        <a href="book-appointment.html" class="btn btn-primary btn-sm">Book Appointment</a>
+      </div>
+
+      <div id="history-loading" class="history-state" role="status">Loading your appointment history…</div>
+
+      <div id="history-error" class="history-state history-error" role="alert" hidden>
+        <p>We couldn't load your appointment history. Please check your connection and try again.</p>
+        <button type="button" class="btn btn-secondary btn-sm" id="history-retry">Try again</button>
+      </div>
+
+      <div id="history-empty" class="history-state history-empty" hidden>
+        <h3>No past appointments found</h3>
+        <p>Your booked appointments will appear here.</p>
+        <a href="book-appointment.html" class="btn btn-primary">Book Appointment</a>
+      </div>
+
+      <div id="history-list" class="appointment-history-list"></div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="container">
+    <div class="footer-bottom">
+      <span>© 2026 MediQ. All rights reserved.</span>
+      <span><a href="index.html" class="link-teal">Back to home</a></span>
+    </div>
+  </div>
+</footer>
+
+<script src="auth.js"></script>
+<script type="module" src="firebase-client.js"></script>
+<script src="script.js"></script>
+</body>
+</html>

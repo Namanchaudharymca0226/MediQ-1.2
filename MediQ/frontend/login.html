@@ -68,43 +68,32 @@
     </section>
   </main>
 
+  <div id="medical-profile-modal-root"></div>
+
   <script src="auth.js"></script>
+  <script src="medical-profile.js"></script>
   <script src="script.js"></script>
   <script type="module">
-    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
     import {
+      auth as firebaseAuth,
+      browserSessionPersistence,
       createUserWithEmailAndPassword,
-      getAuth,
       GoogleAuthProvider,
-      inMemoryPersistence,
       signInWithEmailAndPassword,
       signInWithPopup,
       signOut,
       setPersistence,
       updateProfile
-    } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-
-    // PASTE YOUR FIREBASE CONFIG HERE
-    const firebaseConfig = {
-  apiKey: "AIzaSyDWO2tyKzgNXs-4tk1AWMUlnxrwvI4Gi5k",
-  authDomain: "mediq-65247.firebaseapp.com",
-  projectId: "mediq-65247",
-  storageBucket: "mediq-65247.firebasestorage.app",
-  messagingSenderId: "502032449693",
-  appId: "1:502032449693:web:3b4d5009d8b94121c99474"
-};
+    } from './firebase-client.js';
 
     const doctors = [
-      { email: 'rohan@gmail.com', password: 'admin@123', name: 'Dr. Rohan Verma' },
-      { email: 'anjali@gmail.com', password: 'admin@123', name: 'Dr. Anjali Rao' },
-      { email: 'sameer@gmail.com', password: 'admin@123', name: 'Dr. Sameer Khanna' },
-      { email: 'meera@gmail.com', password: 'admin@123', name: 'Dr. Meera Iyer' },
-      { email: 'nisha@gmail.com', password: 'admin@123', name: 'Dr. Nisha Pillai' },
-      { email: 'arjun@gmail.com', password: 'admin@123', name: 'Dr. Arjun Kapoor' }
+      { email: 'rohan@gmail.com', name: 'Dr. Rohan Verma' },
+      { email: 'anjali@gmail.com', name: 'Dr. Anjali Rao' },
+      { email: 'sameer@gmail.com', name: 'Dr. Sameer Khanna' },
+      { email: 'meera@gmail.com', name: 'Dr. Meera Iyer' },
+      { email: 'nisha@gmail.com', name: 'Dr. Nisha Pillai' },
+      { email: 'arjun@gmail.com', name: 'Dr. Arjun Kapoor' }
     ];
-    const configReady = ['apiKey', 'authDomain', 'projectId', 'appId']
-      .every(key => firebaseConfig[key] && !firebaseConfig[key].startsWith('PASTE_'));
-    const firebaseAuth = configReady ? getAuth(initializeApp(firebaseConfig)) : null;
     const googleProvider = new GoogleAuthProvider();
     const form = document.getElementById('login-form');
     const emailInput = document.getElementById('login-email');
@@ -125,23 +114,38 @@
       message.hidden = false;
     }
 
-    function setBusy(busy) {
+    function setBusy(busy, busyLabel = '') {
       submitButton.disabled = busy;
       googleButton.disabled = busy;
-      submitButton.textContent = busy ? 'Please wait…' : creatingAccount ? 'Create Account' : 'Sign In';
+      submitButton.textContent = busy
+        ? busyLabel || (creatingAccount ? 'Creating account…' : 'Signing in…')
+        : creatingAccount ? 'Create Account' : 'Sign In';
     }
 
-    function completeLogin(user, role = 'patient') {
+    async function completeLogin(user) {
       if (!window.MediQAuth) {
         throw new Error('MediQ authentication helpers did not load.');
       }
       const email = String(user.email || '').trim().toLowerCase();
       if (!email) throw new Error('The authenticated account did not provide an email address.');
+      const doctor = doctors.find(account => account.email === email);
+      const role = doctor ? 'doctor' : 'patient';
+      const patient = role === 'patient' ? await window.MediQFirebase.ensurePatientRecord(user) : null;
+      if (doctor) await window.MediQFirebase.assertDoctorAccount(user);
       const destination = window.MediQAuth.login({
         role,
-        name: user.name || user.displayName || email.split('@')[0],
-        email
+        name: doctor?.name || user.name || user.displayName || email.split('@')[0],
+        email,
+        uid: user.uid
       });
+      if (patient?.isNew) {
+        window.MediQMedicalProfile.open({
+          mode: 'registration',
+          onSkip: () => window.location.assign(destination),
+          onComplete: () => window.location.assign(destination)
+        });
+        return;
+      }
       window.location.assign(destination);
     }
 
@@ -154,6 +158,11 @@
         'auth/wrong-password': 'Email or password is incorrect.',
         'auth/email-already-in-use': 'This email already has an account. Sign in instead.',
         'auth/weak-password': 'Choose a password with at least 6 characters.',
+        'auth/operation-not-allowed': 'Email/password sign-in is disabled for this Firebase project. Ask the administrator to enable Email/Password in Firebase Console → Authentication → Sign-in method.',
+        'auth/network-request-failed': 'Could not connect to Firebase. Check your internet connection and try again.',
+        'permission-denied': 'Firebase signed you in, but Firestore blocked patient setup. Create the Firestore database and publish firestore.rules for project mediq-65247, then sign in again. The account may already exist.',
+        'failed-precondition': 'Cloud Firestore is not ready. Create the database for project mediq-65247 and publish firestore.rules, then sign in again.',
+        'unavailable': 'Firebase could not be reached. Check your connection and try again.',
         'auth/popup-closed-by-user': 'Google sign-in was closed before completion.',
         'auth/popup-blocked': 'Allow pop-ups in your browser to continue with Google.'
       };
@@ -203,19 +212,19 @@
 
       const doctor = doctors.find(account => account.email === email);
       if (doctor) {
-        if (password !== doctor.password) {
-          showMessage('Invalid password for doctor account.');
-          passwordInput.focus();
-          return;
+        setBusy(true, 'Signing in…');
+        try {
+          await setPersistence(firebaseAuth, browserSessionPersistence);
+          const credential = await signInWithEmailAndPassword(firebaseAuth, email, password);
+          await completeLogin(credential.user);
+        } catch (error) {
+          firebaseError(error);
+        } finally {
+          setBusy(false);
         }
-        completeLogin({ name: doctor.name, email }, 'doctor');
         return;
       }
 
-      if (!firebaseAuth) {
-        showMessage('Patient sign-in is not configured. Add your Firebase project settings in login.html.');
-        return;
-      }
       if (creatingAccount && password.length < 6) {
         showMessage('Choose a password with at least 6 characters.');
         passwordInput.focus();
@@ -229,14 +238,15 @@
 
       setBusy(true);
       try {
-        await setPersistence(firebaseAuth, inMemoryPersistence);
+        await setPersistence(firebaseAuth, browserSessionPersistence);
         if (creatingAccount) {
           const credential = await createUserWithEmailAndPassword(firebaseAuth, email, password);
           await updateProfile(credential.user, { displayName: nameInput.value.trim() });
-          completeLogin(credential.user);
+          submitButton.textContent = 'Saving patient record…';
+          await completeLogin(credential.user);
         } else {
           const credential = await signInWithEmailAndPassword(firebaseAuth, email, password);
-          completeLogin(credential.user);
+          await completeLogin(credential.user);
         }
       } catch (error) {
         firebaseError(error);
@@ -247,13 +257,9 @@
 
     googleButton.addEventListener('click', async () => {
       message.hidden = true;
-      if (!firebaseAuth) {
-        showMessage('Google sign-in is not configured. Add your Firebase project settings in login.html.');
-        return;
-      }
-      setBusy(true);
+      setBusy(true, 'Connecting to Google…');
       try {
-        await setPersistence(firebaseAuth, inMemoryPersistence);
+        await setPersistence(firebaseAuth, browserSessionPersistence);
         const credential = await signInWithPopup(firebaseAuth, googleProvider);
         const email = (credential.user.email || '').toLowerCase();
         if (!email) {
@@ -266,7 +272,7 @@
           showMessage('Doctor accounts must sign in with their email and password.');
           return;
         }
-        completeLogin(credential.user);
+        await completeLogin(credential.user);
       } catch (error) {
         firebaseError(error);
       } finally {

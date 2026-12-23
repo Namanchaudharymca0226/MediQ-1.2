@@ -15,19 +15,10 @@
 <!-- ===== Global Header / Navbar ===== -->
 <header class="navbar">
   <div class="container nav-inner">
-    <a href="index.html" class="logo">
+    <a href="doctor-dashboard.html" class="logo">
       <span class="logo-mark">MQ</span>
       MediQ
     </a>
-    
-    <button class="nav-toggle" aria-label="Toggle navigation" aria-expanded="false">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-    </button>
-
-    <ul class="nav-links">
-      <li><a href="doctor-dashboard.html" class="active">Doctor Station <span class="nav-pill-badge">MD</span></a></li>
-      <li><a href="my-token.html">Live OPD Queue</a></li>
-    </ul>
 
     <div class="nav-cta">
       <div class="nav-user-badge">
@@ -55,65 +46,25 @@
         <h1 id="doc-hero-name">Dr. Rohan Verma, MD</h1>
         <p id="doc-hero-sub">Department of General Medicine · Consultation Room 101 · MCI Reg: MCI-101556</p>
       </div>
-      <div style="display:flex; gap:10px; align-items:center;">
-        <button type="button" class="btn btn-secondary btn-sm" id="btn-emergency-modal">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2v20M2 12h20"/></svg>
-          Emergency Walk-In
-        </button>
-        <button type="button" class="btn btn-primary btn-sm" id="btn-call-next-header">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-          Call Next Patient
+      <div class="doctor-header-actions">
+        <div class="doctor-header-button-row">
+          <button type="button" class="btn btn-primary btn-sm" id="btn-call-next-header">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            Call Next Patient
+          </button>
+          <a href="my-token.html" class="btn btn-outline btn-sm" id="patient-track-token-cta">Track My Token</a>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm patient-search-trigger" id="btn-open-patient-search" aria-haspopup="dialog" aria-controls="patientSearchModal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+          Patient Search
         </button>
       </div>
     </div>
   </div>
 </div>
 
-<div class="app-body">
+<div class="app-body doctor-dashboard-body">
   <div class="container">
-
-    <!-- ===== Doctor OPD Command Bar ===== -->
-    <div class="doctor-opd-bar">
-      <div class="doc-info-group">
-        <div class="doc-avatar-badge" id="doc-badge-avatar">RV</div>
-        <div>
-          <div class="doc-title-row">
-            <h3 id="doc-bar-name">Dr. Rohan Verma</h3>
-            <span class="pill pill-serving" id="opd-live-pill">OPD Active</span>
-          </div>
-          <div class="doc-meta-pills">
-            <span class="doc-badge-pill" id="doc-bar-dept">General Medicine</span>
-            <span class="doc-badge-pill" id="doc-bar-room">Room 101</span>
-            <span class="doc-badge-pill">Hours: 08:00 – 14:00</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="doc-controls-group">
-        <!-- Switch Doctor Profile -->
-        <div style="display:flex; align-items:center; gap:8px;">
-          <label for="select-doctor-profile" style="font-size:0.8rem; font-weight:700; color:var(--slate);">Doctor:</label>
-          <select id="select-doctor-profile" class="queue-filter-select" style="max-width:210px;">
-            <!-- Populated dynamically by script.js -->
-          </select>
-        </div>
-
-        <!-- OPD Status -->
-        <div class="opd-status-selector">
-          <span style="font-size:0.78rem; font-weight:700; color:var(--slate);">Status:</span>
-          <select id="select-opd-status">
-            <option value="active">🟢 Active & Calling</option>
-            <option value="break">🟡 On 15m Break</option>
-            <option value="closed">🔴 OPD Offline</option>
-          </select>
-        </div>
-
-        <!-- Chime Sound Alert Toggle -->
-        <button type="button" class="chime-btn active" id="btn-toggle-sound" title="Token call audio chime on/off">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.08"/></svg>
-        </button>
-      </div>
-    </div>
 
     <!-- ===== Key Metrics Stat Grid ===== -->
     <div class="stat-grid">
@@ -164,7 +115,13 @@
                 <span class="pill pill-serving" id="active-consult-pill">In Consultation</span>
                 <span style="font-size:0.8rem; color:var(--slate);" id="active-consult-time">Arrived at 09:15 AM</span>
               </div>
-              <h2 id="active-patient-name" style="margin:0; font-size:1.4rem;">Aditi Sharma</h2>
+              <div class="consultation-patient-name">
+                <h2 id="active-patient-name" style="margin:0; font-size:1.4rem;">Aditi Sharma</h2>
+                <button type="button" class="btn btn-outline btn-sm patient-history-trigger" id="btn-open-patient-history" aria-haspopup="dialog" aria-controls="patientHistoryModal">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                  Patient History
+                </button>
+              </div>
               <div style="font-size:0.86rem; color:var(--slate); margin-top:2px;" id="active-patient-contact">Phone: 9876543210 · Visit #3</div>
             </div>
             <div style="text-align:right;">
@@ -391,47 +348,6 @@
           </div>
         </div>
 
-        <!-- Cross-Department Queue Monitor -->
-        <div class="panel-card" style="margin-top:24px;">
-          <div class="panel-card-header">
-            <h2>Hospital OPD Monitor</h2>
-            <span class="board-live">Real-time</span>
-          </div>
-          <div style="display:flex; flex-direction:column; gap:10px;" id="dept-monitor-list">
-            <!-- Filled dynamically with hospital departments -->
-          </div>
-        </div>
-
-        <!-- Quick Patient Walk-In Card -->
-        <div class="panel-card">
-          <h2>Quick OPD Walk-In Entry</h2>
-          <p style="font-size:0.85rem; margin-bottom:14px;">Directly issue an emergency or walk-in token into your queue without leaving this station.</p>
-          <form id="quick-walkin-form">
-            <div class="field">
-              <label for="qw-name">Patient Full Name</label>
-              <input type="text" id="qw-name" placeholder="e.g. Ramesh Patel" required>
-            </div>
-            <div class="form-grid">
-              <div class="field">
-                <label for="qw-phone">Contact Phone</label>
-                <input type="tel" id="qw-phone" placeholder="9876543210" required>
-              </div>
-              <div class="field">
-                <label for="qw-priority">Priority Level</label>
-                <select id="qw-priority">
-                  <option value="Normal">Normal Walk-In</option>
-                  <option value="Urgent">🚨 Urgent / Priority</option>
-                </select>
-              </div>
-            </div>
-            <div class="field">
-              <label for="qw-reason">Chief Symptoms / Reason</label>
-              <input type="text" id="qw-reason" placeholder="Chest pain, acute fever, suture removal...">
-            </div>
-            <button type="submit" class="btn btn-outline btn-block">+ Add to Doctor Queue</button>
-          </form>
-        </div>
-
       </div>
 
     </div>
@@ -439,16 +355,79 @@
   </div>
 </div>
 
+<div class="modal-overlay patient-history-overlay" id="patientHistoryModal" aria-hidden="true">
+  <section class="modal-card patient-history-modal" role="dialog" aria-modal="true" aria-labelledby="patient-history-title" tabindex="-1">
+    <header class="patient-history-header">
+      <div>
+        <div class="patient-history-eyebrow">Clinical Record</div>
+        <h2 id="patient-history-title">Patient History</h2>
+      </div>
+      <button type="button" class="patient-history-close" id="patient-history-close" aria-label="Close patient history">×</button>
+    </header>
+    <div class="modal-body patient-history-body">
+      <section class="patient-medical-summary" aria-labelledby="patient-medical-summary-title">
+        <h3 id="patient-medical-summary-title">Patient Medical Summary</h3>
+        <div id="patient-medical-summary-content" aria-live="polite">
+          <p class="patient-history-empty">Loading medical profile…</p>
+        </div>
+      </section>
+      <div class="patient-history-profile" aria-label="Patient details">
+        <div><span>Patient</span><strong id="patient-history-name">—</strong></div>
+        <div><span>Token ID</span><strong id="patient-history-token">—</strong></div>
+        <div><span>Age / Gender</span><strong id="patient-history-age-gender">—</strong></div>
+        <div><span>Blood Group</span><strong id="patient-history-blood">—</strong></div>
+        <div><span>Phone</span><strong id="patient-history-phone">—</strong></div>
+      </div>
+      <div class="patient-history-sections">
+        <section class="patient-history-section">
+          <h3>Medical History &amp; Known Issues</h3>
+          <div id="patient-history-medical-content"></div>
+        </section>
+        <section class="patient-history-section">
+          <h3>Past Appointment History</h3>
+          <div class="patient-history-appointments" id="patient-history-appointments"></div>
+        </section>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="modal-overlay patient-search-overlay" id="patientSearchModal" aria-hidden="true">
+  <section class="modal-card patient-search-modal" role="dialog" aria-modal="true" aria-labelledby="patient-search-title" tabindex="-1">
+    <header class="patient-search-modal-header">
+      <div>
+        <div class="patient-search-eyebrow">Clinical Workstation</div>
+        <h2 id="patient-search-title">Patient Search</h2>
+      </div>
+      <button type="button" class="patient-history-close" id="patient-search-close" aria-label="Close patient search">×</button>
+    </header>
+    <div class="modal-body patient-search-modal-body">
+      <form class="patient-search-form" id="patient-search-form">
+        <label class="sr-only" for="patient-search-input">Search patients</label>
+        <input type="search" id="patient-search-input" placeholder="Search by patient name or phone number..." autocomplete="off">
+        <button type="submit" class="btn btn-primary btn-sm" aria-label="Search patients">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+          Search
+        </button>
+      </form>
+      <div class="patient-search-results" id="patient-search-results" aria-live="polite">
+        <div class="patient-search-message">Start typing a name or phone number to search...</div>
+      </div>
+    </div>
+  </section>
+</div>
+
 <!-- ===== Digital Prescription Print Preview Modal ===== -->
 <div class="modal-overlay" id="rx-modal-overlay">
-  <div class="modal-card" style="max-width:680px; max-height:90vh; overflow-y:auto; background:var(--palette-fff); color:var(--palette-0f172a);">
-    <div style="padding:16px 20px; background:var(--palette-0f766e); color:var(--palette-fff); display:flex; justify-content:space-between; align-items:center;">
+  <div class="modal-card rx-modal-card" style="max-width:680px; background:var(--palette-fff); color:var(--palette-0f172a);">
+    <div class="rx-modal-header" style="padding:16px 20px; background:var(--palette-0f766e); color:var(--palette-fff); display:flex; justify-content:space-between; align-items:center;">
       <strong style="font-size:1.1rem; display:flex; align-items:center; gap:8px;">
         <span style="font-size:1.3rem;">℞</span> Official Digital Prescription
       </strong>
       <button type="button" class="btn-ghost" id="rx-modal-close" style="color:var(--palette-fff); border:none; padding:4px 8px; cursor:pointer;">✕ Close</button>
     </div>
 
+    <div class="modal-body rx-modal-body">
     <!-- Letterhead Content -->
     <div class="rx-letterhead" id="rx-printable-content">
       <div class="rx-letterhead-header">
@@ -512,9 +491,10 @@
         </div>
       </div>
     </div>
+    </div>
 
     <!-- Modal Actions -->
-    <div style="padding:16px 24px; background:var(--palette-f8fafc); border-top:1px solid var(--palette-e2e8f0); display:flex; justify-content:flex-end; gap:12px;">
+    <div class="rx-modal-actions" style="padding:16px 24px; background:var(--palette-f8fafc); border-top:1px solid var(--palette-e2e8f0); display:flex; justify-content:flex-end; gap:12px;">
       <button type="button" class="btn btn-ghost btn-sm" id="rx-modal-close-btn" style="color:var(--palette-475569);">Cancel</button>
       <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
@@ -587,6 +567,7 @@
 </footer>
 
 <script src="auth.js"></script>
+<script type="module" src="firebase-client.js"></script>
 <script src="script.js"></script>
 </body>
 </html>

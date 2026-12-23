@@ -4,6 +4,7 @@
   const REDIRECT_KEY = 'mq_auth_redirect';
   const routes = {
     'book-appointment': 'book-appointment.html',
+    history: 'history.html',
     'my-token': 'my-token.html',
     settings: 'settings.html',
     dashboard: 'dashboard.html',
@@ -65,10 +66,15 @@
     return resolveDestination(session.role);
   }
 
-  function logout() {
+  async function logout() {
     sessionStorage.removeItem(SESSION_KEY);
     localStorage.removeItem(SESSION_KEY);
     sessionStorage.removeItem(REDIRECT_KEY);
+    try {
+      await global.MediQFirebase?.signOut();
+    } catch (error) {
+      console.error('Unable to sign out of Firebase.', error);
+    }
   }
 
   function guardCurrentPage() {
@@ -77,6 +83,10 @@
     if (route && !requireAuth(route)) return false;
 
     const session = getSession();
+    if (file === 'index.html' && session && session.role === 'patient') {
+      window.location.replace('dashboard.html');
+      return false;
+    }
     if (file === 'doctor-dashboard.html' && session.role !== 'doctor') {
       window.location.replace('dashboard.html');
       return false;
@@ -87,6 +97,10 @@
     }
     if (file === 'book-appointment.html' && session.role === 'doctor') {
       window.location.replace('doctor-dashboard.html');
+      return false;
+    }
+    if (file === 'history.html' && session.role !== 'patient') {
+      window.location.replace(session.role === 'doctor' ? 'doctor-dashboard.html' : 'login.html');
       return false;
     }
     return true;

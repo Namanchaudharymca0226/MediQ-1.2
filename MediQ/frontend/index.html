@@ -9,6 +9,15 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
+<script>
+  try {
+    const raw = sessionStorage.getItem('mq_session') || localStorage.getItem('mq_session');
+    const session = raw ? JSON.parse(raw) : null;
+    if (session && session.name && session.role === 'patient') {
+      window.location.replace('dashboard.html');
+    }
+  } catch (e) {}
+</script>
 </head>
 <body>
 
@@ -24,6 +33,7 @@
     </button>
     <ul class="nav-links">
       <li><a href="book-appointment.html">Book Appointment</a></li>
+      <li data-patient-history-link hidden><a href="history.html">My History</a></li>
       <li><a href="my-token.html">Live Queue</a></li>
       <li><a href="login.html">Login</a></li>
     </ul>
@@ -300,11 +310,11 @@
 <!-- ===== Doctor Modal ===== -->
 <div class="modal-overlay" id="modal-overlay">
   <div class="modal-card" id="doctor-modal">
+    <button class="modal-close" id="modal-close" aria-label="Close modal">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
     <div class="modal-photo c1" id="m-photo">AR</div>
     <div class="modal-body">
-      <button class="modal-close" id="modal-close" aria-label="Close modal">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-      </button>
       <div class="modal-doctor-name" id="m-name">—</div>
       <div class="modal-doctor-spec" id="m-spec">—</div>
       <p class="modal-bio" id="m-bio">—</p>
@@ -372,10 +382,11 @@
 <div class="cta-band">
   <div class="container">
     <h2>Your next appointment is two minutes away</h2>
-    <p>Register once, and every future visit starts with a token — not a queue.</p>
+    <p id="home-cta-subtitle">Register once, and every future visit starts with a token — not a queue.</p>
     <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap;position:relative;">
-      <a href="register.html" class="btn btn-primary btn-lg">Create your account</a>
-      <a href="login.html" class="btn btn-outline-white btn-lg">Already have one? Log in</a>
+      <a href="register.html" class="btn btn-primary btn-lg" data-cta-logged-out hidden>Create your account</a>
+      <a href="login.html" class="btn btn-outline-white btn-lg" data-cta-logged-out hidden>Already have one? Log in</a>
+      <a href="book-appointment.html" class="btn btn-primary btn-lg" data-cta-logged-in hidden>Book your appointment</a>
     </div>
   </div>
 </div>
@@ -404,7 +415,6 @@
         <h4>Doctors &amp; Staff</h4>
         <ul>
           <li><a href="login.html">Doctor login</a></li>
-          <li><a href="register.html">Doctor registration</a></li>
           <li><a href="doctor-dashboard.html">Doctor dashboard</a></li>
         </ul>
       </div>
@@ -426,6 +436,7 @@
 </footer>
 
 <script src="auth.js"></script>
+<script type="module" src="firebase-client.js"></script>
 <script src="script.js"></script>
 <script>
   // Secondary modal close button

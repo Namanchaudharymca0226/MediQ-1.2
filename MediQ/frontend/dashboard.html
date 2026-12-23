@@ -13,7 +13,7 @@
 
 <header class="navbar">
   <div class="container nav-inner">
-    <a href="index.html" class="logo">
+    <a href="dashboard.html" class="logo">
       <span class="logo-mark">MQ</span>
       MediQ
     </a>
@@ -21,10 +21,10 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
     </button>
     <ul class="nav-links">
-      <li><a href="index.html">Home</a></li>
-      <li><a href="dashboard.html" class="active">Patient Dashboard</a></li>
+      <li><a href="dashboard.html" class="active">Home</a></li>
       <li><a href="book-appointment.html">Book Appointment</a></li>
-      <li><a href="my-token.html">My Token</a></li>
+      <li data-patient-history-link hidden><a href="history.html">My History</a></li>
+      <li><a href="my-token.html">Live Queue</a></li>
     </ul>
     <div class="nav-cta">
       <!-- Dynamic role state rendered by script.js -->
@@ -74,6 +74,62 @@
 
     <div class="two-col">
       <div>
+        <section class="panel-card medical-profile-dashboard-card" aria-labelledby="medical-profile-dashboard-title">
+          <div class="panel-card-header">
+            <div>
+              <h2 id="medical-profile-dashboard-title">My Medical Profile</h2>
+              <p class="history-intro">Optional details to help your care team prepare.</p>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" id="medical-profile-edit">Edit profile</button>
+          </div>
+          <div id="medical-profile-completion-prompt" class="medical-profile-completion-prompt" hidden>
+            <p>Complete your medical profile to help doctors give you better care.</p>
+            <button type="button" class="btn btn-primary btn-sm" id="medical-profile-complete">Complete Profile</button>
+          </div>
+          <div id="medical-profile-summary" class="medical-profile-summary" aria-live="polite">
+            <p class="medical-profile-empty">Loading your medical profile…</p>
+          </div>
+        </section>
+
+        <section class="panel-card patient-documents-card" aria-labelledby="patient-documents-title">
+          <div class="panel-card-header">
+            <div>
+              <h2 id="patient-documents-title">My Medical Documents</h2>
+              <p class="history-intro">If you have any health issues or past records, upload your documents here.</p>
+              <p class="medical-profile-hint">Up to 5 files; PDF, JPG, or PNG, up to 5 MB each.</p>
+            </div>
+          </div>
+          <form id="document-upload-form" class="document-upload-form">
+            <div class="form-grid">
+              <div class="field">
+                <label for="patient-document-file">Choose a document</label>
+                <input id="patient-document-file" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required>
+              </div>
+              <div class="field">
+                <label for="patient-document-label">Document type</label>
+                <select id="patient-document-label" required>
+                  <option>Blood Report</option>
+                  <option>Old Prescription</option>
+                  <option>X-Ray / Scan</option>
+                  <option>Other</option>
+                </select>
+              </div>
+            </div>
+            <p class="medical-profile-hint">Upload each file separately. Files are private to your patient record.</p>
+            <div id="document-upload-message" class="document-upload-message" role="status" hidden></div>
+            <div id="document-upload-progress" class="document-upload-progress" role="progressbar" aria-label="Upload progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
+              <span></span>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm"><span aria-hidden="true">+</span> Add Document</button>
+          </form>
+          <div class="patient-documents-heading">
+            <h3>Uploaded documents</h3>
+            <span id="patient-documents-status" class="medical-profile-hint"></span>
+          </div>
+          <p id="patient-documents-empty" class="medical-profile-empty" hidden>No documents uploaded yet.</p>
+          <ul id="patient-documents-list" class="patient-documents-list" aria-live="polite"></ul>
+        </section>
+
         <div class="panel-card">
           <h2>Upcoming appointment</h2>
           <div class="table-responsive">
@@ -153,22 +209,37 @@
             </div>
           </div>
         </div>
+
+        <div class="panel-card" style="margin-top:24px;">
+          <div class="panel-card-header">
+            <h2>Hospital OPD Monitor</h2>
+            <span class="board-live">Real-time</span>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:10px;" id="dept-monitor-list">
+            <!-- Filled dynamically with hospital departments -->
+          </div>
+        </div>
       </div>
     </div>
 
   </div>
 </div>
 
+<div id="medical-profile-modal-root"></div>
+
 <footer>
   <div class="container">
     <div class="footer-bottom">
       <span>© 2026 MediQ. All rights reserved.</span>
-      <span><a href="index.html" class="link-teal">Back to home</a></span>
+      <span><a href="dashboard.html" class="link-teal">Back to home</a></span>
     </div>
   </div>
 </footer>
 
 <script src="auth.js"></script>
+<script type="module" src="firebase-client.js"></script>
+<script src="medical-profile.js"></script>
+<script src="document-upload.js"></script>
 <script src="script.js"></script>
 </body>
 </html>

@@ -259,6 +259,32 @@ app.patch('/api/users/:email', (req, res) => {
   res.json({ success: true, message: 'Profile updated successfully.', user: safeUser });
 });
 
+// Patient appointment history
+app.get('/api/appointments/history', (req, res) => {
+  const patientEmail = typeof req.query.patientEmail === 'string'
+    ? req.query.patientEmail.trim().toLowerCase()
+    : '';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(patientEmail)) {
+    return res.status(400).json({ success: false, message: 'A valid patient email is required.' });
+  }
+
+  const appointments = db.getAppointmentHistory(patientEmail);
+  const history = appointments.map(appointment => ({
+    code: appointment.code,
+    doctor: appointment.doctor,
+    doctorName: appointment.doctorName,
+    dept: appointment.dept,
+    spec: appointment.spec,
+    date: appointment.date,
+    prefDate: appointment.prefDate,
+    rawDate: appointment.rawDate,
+    appointmentTime: appointment.appointmentTime,
+    status: appointment.status,
+    createdAt: appointment.createdAt
+  }));
+  res.json({ success: true, count: history.length, data: history });
+});
+
 // 11. Get Queue Tokens (Filterable)
 app.get('/api/tokens', (req, res) => {
   const tokens = db.getTokens(req.query);

@@ -1,0 +1,75 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isDoctor() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/doctorAccess/$(request.auth.uid))
+        && get(/databases/$(database)/documents/doctorAccess/$(request.auth.uid)).data.enabled == true
+        && get(/databases/$(database)/documents/doctorAccess/$(request.auth.uid)).data.email == request.auth.token.email;
+    }
+
+    function validMedicalProfile(profile) {
+      return profile is map
+        && profile.keys().hasOnly([
+          'bloodGroup', 'allergies', 'conditions', 'medications',
+          'emergencyContact', 'documents', 'updatedAt'
+        ])
+        && (!('bloodGroup' in profile)
+          || profile.bloodGroup in ['', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'Unknown'])
+        && (!('allergies' in profile) || (profile.allergies is list && profile.allergies.size() <= 20))
+        && (!('conditions' in profile) || (
+          profile.conditions is list
+          && profile.conditions.size() <= 5
+          && (!profile.conditions.hasAny(['None']) || profile.conditions.size() == 1)
+        ))
+        && (!('medications' in profile) || (
+          profile.medications is string && profile.medications.size() <= 300
+        ))
+        && (!('emergencyContact' in profile) || (
+          profile.emergencyContact is map
+          && profile.emergencyContact.keys().hasOnly(['name', 'phone'])
+          && (!('name' in profile.emergencyContact) || (
+            profile.emergencyContact.name is string && profile.emergencyContact.name.size() <= 80
+          ))
+          && (!('phone' in profile.emergencyContact) || (
+            profile.emergencyContact.phone == ''
+            || profile.emergencyContact.phone.matches('^[0-9]{10}$')
+          ))
+        ))
+        && (!('documents' in profile) || (
+          profile.documents is list && profile.documents.size() <= 5
+        ));
+    }
+
+    function validPatient(patientId) {
+      return request.resource.data.uid == patientId
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 100
+        && (!('phone' in request.resource.data) || request.resource.data.phone is string)
+        && (!('medicalProfile' in request.resource.data)
+          || validMedicalProfile(request.resource.data.medicalProfile));
+    }
+
+    match /patients/{patientId} {
+      allow get, list: if signedIn() && (request.auth.uid == patientId || isDoctor());
+      allow create: if signedIn() && request.auth.uid == patientId && validPatient(patientId);
+      allow update: if signedIn()
+        && request.auth.uid == patientId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'name', 'phone', 'age', 'gender', 'updatedAt', 'medicalProfile'
+        ])
+        && validPatient(patientId);
+      allow delete: if false;
+    }
+
+    match /doctorAccess/{doctorId} {
+      allow get: if signedIn() && request.auth.uid == doctorId;
+      allow list, create, update, delete: if false;
+    }
+  }
+}

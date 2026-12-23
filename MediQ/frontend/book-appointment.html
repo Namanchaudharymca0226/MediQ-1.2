@@ -23,6 +23,7 @@
     <ul class="nav-links">
       <li><a href="index.html">Home</a></li>
       <li><a href="book-appointment.html" class="active">Book Appointment</a></li>
+      <li data-patient-history-link hidden><a href="history.html">My History</a></li>
       <li><a href="my-token.html">Live Queue</a></li>
       <li><a href="login.html">Login</a></li>
     </ul>
@@ -62,6 +63,11 @@
             <label for="appointment-date">Preferred date</label>
             <input type="date" id="appointment-date" required>
           </div>
+        </div>
+
+        <div class="field">
+          <label for="appointment-time">Preferred time slot</label>
+          <input type="time" id="appointment-time" required>
         </div>
 
         <div class="field">
@@ -117,6 +123,7 @@
 </footer>
 
 <script src="auth.js"></script>
+<script type="module" src="firebase-client.js"></script>
 <script src="script.js"></script>
 </body>
 </html>

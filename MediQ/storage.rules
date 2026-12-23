@@ -1,0 +1,35 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isDoctor() {
+      return signedIn()
+        && firestore.get(/databases/(default)/documents/doctorAccess/$(request.auth.uid)).data.enabled == true
+        && firestore.get(/databases/(default)/documents/doctorAccess/$(request.auth.uid)).data.email == request.auth.token.email;
+    }
+
+    function hasDocumentCapacity(patientId) {
+      let patient = firestore.get(/databases/(default)/documents/patients/$(patientId));
+      return !patient.data.keys().hasAny(['medicalProfile'])
+        || !patient.data.medicalProfile.keys().hasAny(['documents'])
+        || patient.data.medicalProfile.documents.size() < 5;
+    }
+
+    match /patients/{patientId}/documents/{fileName} {
+      allow read: if signedIn() && (request.auth.uid == patientId || isDoctor());
+      allow create: if signedIn()
+        && request.auth.uid == patientId
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType in ['application/pdf', 'image/jpeg', 'image/png']
+        && ((fileName.matches('.*\\.pdf$') && request.resource.contentType == 'application/pdf')
+          || (fileName.matches('.*\\.jpe?g$') && request.resource.contentType == 'image/jpeg')
+          || (fileName.matches('.*\\.png$') && request.resource.contentType == 'image/png'))
+        && hasDocumentCapacity(patientId);
+      allow delete: if signedIn() && request.auth.uid == patientId;
+      allow update: if false;
+    }
+  }
+}

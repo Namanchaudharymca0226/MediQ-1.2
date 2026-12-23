@@ -16,6 +16,9 @@ MediQ/
 │   ├── my-token.html             # Live OPD Queue & Token Tracker
 │   ├── settings.html             # Account Preferences & Notification Settings
 │   ├── forgot-password.html      # Account Recovery
+│   ├── firebase-client.js        # Firebase Auth, Firestore, and Storage client
+│   ├── medical-profile.js        # Optional medical profile dialog
+│   ├── document-upload.js        # Private patient report uploads
 │   ├── styles.css                # Global Healthcare Light Theme
 │   └── script.js                 # Frontend Controller & Real-Time API Client
 │
@@ -27,6 +30,9 @@ MediQ/
 │       ├── existing SQLite file # SQLite Relational Database (filename retained for compatibility)
 │       └── db.json               # JSON Data Mirror & Inspection
 │
+├── firestore.rules               # Patient and doctor record access rules
+├── storage.rules                 # Private report upload and read rules
+├── firebase.json                 # Firebase rules deployment config
 ├── package.json                  # Root NPM Configuration
 └── README.md                     # Documentation
 ```
@@ -84,6 +90,36 @@ npm start
 ```
 Open **`http://localhost:3000`** in your browser.
 
-## Demo Credentials
-* **Doctor Workstation**: `DR-004` / `doctor123` (Dr. Rohan Verma)
-* **Patient Portal**: `aditi@example.com` / `password123`
+## Medical Profiles and Private Reports
+
+Patient authentication and medical records use the Firebase project configured in
+`frontend/firebase-client.js`. Queue and appointment data continue to use the
+existing Express + SQLite/JSON backend.
+
+Before patient signup/sign-in can finish, create the Firestore database and
+deploy its rules. Patient authentication provisions `patients/{uid}` as part
+of signup and sign-in. Report uploads additionally require Firebase Storage.
+
+1. Enable Email/Password and Google providers in Firebase Authentication.
+2. Create a Cloud Firestore database for the configured project.
+3. Publish the Firestore rules with
+   `firebase deploy --only firestore:rules --project mediq-65247`.
+4. Create the Firebase Storage bucket and publish its rules with
+   `firebase deploy --only storage --project mediq-65247`.
+5. Create each doctor account in Firebase Authentication. In Firestore, add a
+   `doctorAccess/{uid}` document for each approved doctor with
+   `{ "email": "doctor@example.com", "enabled": true }`. Only a Firebase project
+   administrator can create or change these access records.
+
+Patient records are stored at `patients/{firebaseUid}`. Document binaries live
+in `patients/{firebaseUid}/documents/` in Storage, while labels, sanitized
+filenames, file type, size, upload date, and Storage paths are stored in the
+patient's Firestore medical profile. The UI reads files through the authenticated
+Firebase SDK instead of exposing public download-token URLs. Doctors can read
+patient records and reports but cannot change them. Medical profile data is not
+stored in browser localStorage.
+
+The Storage rules also read the patient's Firestore document to enforce the
+five-file limit; enable Firebase's cross-service rules access when prompted.
+Browser downloads use authenticated Storage reads and may require the bucket's
+CORS configuration to allow the app's origin.

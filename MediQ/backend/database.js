@@ -283,7 +283,8 @@ function initSqliteSchema() {
       reason TEXT,
       vitals_json TEXT,
       prescription_json TEXT,
-      created_at TEXT
+      created_at TEXT,
+      appointment_time TEXT
     );
 
     CREATE TABLE IF NOT EXISTS audit_logs (
@@ -294,6 +295,10 @@ function initSqliteSchema() {
     );
   `);
 
+  const tokenColumns = sqliteDb.prepare('PRAGMA table_info(tokens)').all();
+  if (!tokenColumns.some(column => column.name === 'appointment_time')) {
+    sqliteDb.exec('ALTER TABLE tokens ADD COLUMN appointment_time TEXT');
+  }
   const legacyBrand = ['medi', 'queue'].join('');
   sqliteDb.prepare(`
     UPDATE doctors
@@ -321,8 +326,8 @@ function initSqliteSchema() {
     });
 
     const insertToken = sqliteDb.prepare(`
-      INSERT OR REPLACE INTO tokens (code, patient_name, patient_email, patient_phone, doctor, doctor_name, dept, date, pref_date, raw_date, status, priority, reason, vitals_json, prescription_json, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT OR REPLACE INTO tokens (code, patient_name, patient_email, patient_phone, doctor, doctor_name, dept, date, pref_date, raw_date, status, priority, reason, vitals_json, prescription_json, created_at, appointment_time)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     memStore.tokens.forEach(t => {
       insertToken.run(
@@ -341,7 +346,8 @@ function initSqliteSchema() {
         t.reason || '',
         JSON.stringify(t.vitals || {}),
         t.prescription ? JSON.stringify(t.prescription) : null,
-        t.createdAt || new Date().toISOString()
+        t.createdAt || new Date().toISOString(),
+        t.appointmentTime || ''
       );
     });
   }
@@ -359,8 +365,8 @@ function commit() {
     try {
       // Keep SQLite tokens in sync
       const insertToken = sqliteDb.prepare(`
-        INSERT OR REPLACE INTO tokens (code, patient_name, patient_email, patient_phone, doctor, doctor_name, dept, date, pref_date, raw_date, status, priority, reason, vitals_json, prescription_json, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT OR REPLACE INTO tokens (code, patient_name, patient_email, patient_phone, doctor, doctor_name, dept, date, pref_date, raw_date, status, priority, reason, vitals_json, prescription_json, created_at, appointment_time)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `);
       memStore.tokens.forEach(t => {
         insertToken.run(
@@ -379,7 +385,8 @@ function commit() {
           t.reason || '',
           JSON.stringify(t.vitals || {}),
           t.prescription ? JSON.stringify(t.prescription) : null,
-          t.createdAt || new Date().toISOString()
+          t.createdAt || new Date().toISOString(),
+          t.appointmentTime || ''
         );
       });
     } catch (e) {
@@ -523,6 +530,41 @@ const db = {
     return tokens;
   },
 
+  getAppointmentHistory(patientEmail) {
+    const email = String(patientEmail || '').trim().toLowerCase();
+    if (!email) return [];
+
+    const sqliteAppointments = sqliteDb
+      ? sqliteDb.prepare(`
+          SELECT code, doctor, doctor_name AS doctorName, dept, date,
+                 pref_date AS prefDate, raw_date AS rawDate,
+                 appointment_time AS appointmentTime, status, created_at AS createdAt
+          FROM tokens
+          WHERE lower(patient_email) = lower(?)
+        `).all(email)
+      : [];
+    const appointments = sqliteAppointments.length > 0
+      ? sqliteAppointments
+      : this.getTokens({ patientEmail: email });
+
+    const getScheduledTimestamp = appointment => {
+      const dateValue = appointment.rawDate || appointment.prefDate || appointment.date;
+      const date = dateValue && /^\d{4}-\d{2}-\d{2}$/.test(dateValue)
+        ? new Date(`${dateValue}T00:00:00`)
+        : new Date(dateValue || appointment.createdAt || 0);
+      if (Number.isNaN(date.getTime())) return Date.parse(appointment.createdAt || '') || 0;
+
+      const time = appointment.appointmentTime || '';
+      if (/^\d{2}:\d{2}$/.test(time)) {
+        const [hours, minutes] = time.split(':').map(Number);
+        date.setHours(hours, minutes, 0, 0);
+      }
+      return date.getTime();
+    };
+
+    return appointments.sort((a, b) => getScheduledTimestamp(b) - getScheduledTimestamp(a));
+  },
+
   getTokenByCode(code) {
     return memStore.tokens.find(t => t.code.toLowerCase() === (code || '').toLowerCase());
   },
@@ -553,6 +595,7 @@ const db = {
       date: data.date || data.prefDate || new Date().toLocaleDateString(),
       prefDate: data.prefDate || data.date || new Date().toLocaleDateString(),
       rawDate: data.rawDate || new Date().toISOString().split('T')[0],
+      appointmentTime: data.appointmentTime ? String(data.appointmentTime).trim() : '',
       reason: data.reason ? data.reason.trim() : 'General Consultation',
       status: data.status || 'Waiting',
       priority: data.priority || 'Normal',

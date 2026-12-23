@@ -142,10 +142,8 @@ function mqTodayFormatted() {
 
 /* ── Node.js Backend API Client ───────────────────────────── */
 const mqApi = {
-  // When running on localhost:3000 or via server.js, relative URL works; fallback to :3000 if opened locally via file:// or another port
-  baseUrl: (typeof window !== 'undefined' && window.location.port === '3000') 
-    ? '' 
-    : (typeof window !== 'undefined' && window.location.hostname ? `${window.location.protocol === 'https:' ? 'https:' : 'http:'}//${window.location.hostname || 'localhost'}:3000` : 'http://localhost:3000'),
+  // API requests use the current origin.
+  baseUrl: '',
   isOnline: false,
 
   async checkHealth() {

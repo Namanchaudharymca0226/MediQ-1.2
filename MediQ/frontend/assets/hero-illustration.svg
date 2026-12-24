@@ -1,62 +1,67 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
-  <title id="title">Doctors discussing patient care</title>
-  <desc id="desc">Two doctors in white coats discuss care across a desk, with a computer, books, a clock, and a plant.</desc>
-  <rect width="1600" height="900" rx="54" fill="#E6F7F5"/>
-  <path d="M0 0h1600v520c-188 92-399 141-640 141-392 0-702-119-960-276V0Z" fill="#3ABAB0"/>
-  <circle cx="1275" cy="205" r="87" fill="#fff"/>
-  <circle cx="1275" cy="205" r="69" fill="#E6F7F5"/>
-  <path d="M1275 157v51l35 22" fill="none" stroke="#0A3D6B" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="128" y="146" width="250" height="324" rx="24" fill="#0A3D6B"/>
-  <rect x="154" y="174" width="198" height="16" rx="8" fill="#fff" opacity=".8"/>
-  <rect x="154" y="319" width="198" height="16" rx="8" fill="#fff" opacity=".8"/>
-  <rect x="154" y="419" width="198" height="16" rx="8" fill="#fff" opacity=".8"/>
-  <path d="M170 195h35v110h-35z" fill="#E67E22"/>
-  <path d="M216 218h36v87h-36z" fill="#3ABAB0"/>
-  <path d="M264 203h35v102h-35z" fill="#fff"/>
-  <path d="M174 342h43v71h-43z" fill="#fff"/>
-  <path d="M227 354h32v59h-32z" fill="#E67E22"/>
-  <path d="M270 341h38v72h-38z" fill="#3ABAB0"/>
-  <ellipse cx="1457" cy="660" rx="74" ry="27" fill="#0A3D6B" opacity=".12"/>
-  <path d="M1398 655h118l-18 159h-82z" fill="#E67E22"/>
-  <path d="M1454 647c-7-119-64-157-103-203m104 204c1-95 34-149 91-190m-90 189c-3-93-20-147-55-202" fill="none" stroke="#0A3D6B" stroke-width="16" stroke-linecap="round"/>
-  <ellipse cx="1344" cy="444" rx="49" ry="19" transform="rotate(42 1344 444)" fill="#3ABAB0"/>
-  <ellipse cx="1531" cy="454" rx="49" ry="19" transform="rotate(-43 1531 454)" fill="#3ABAB0"/>
-  <ellipse cx="1397" cy="404" rx="45" ry="18" transform="rotate(57 1397 404)" fill="#3ABAB0"/>
-  <ellipse cx="1482" cy="413" rx="46" ry="18" transform="rotate(-54 1482 413)" fill="#3ABAB0"/>
-  <ellipse cx="1448" cy="369" rx="42" ry="17" fill="#3ABAB0"/>
-  <rect y="664" width="1600" height="236" fill="#E6F7F5"/>
-  <ellipse cx="805" cy="789" rx="569" ry="59" fill="#0A3D6B" opacity=".1"/>
-  <path d="M557 453c0-126 91-213 201-213s201 87 201 213v165H557V453Z" fill="#0A3D6B"/>
-  <path d="M643 252c0-77 51-132 117-132s117 55 117 132v68H643v-68Z" fill="#fff"/>
-  <ellipse cx="760" cy="190" rx="88" ry="100" fill="#C77E58"/>
-  <path d="M672 180c0-86 50-139 120-139 55 0 98 36 111 92-36-15-57-40-67-61-32 40-86 61-164 63v45Z" fill="#0A3D6B"/>
-  <path d="M724 213c11 9 23 9 35 0m22 0c11 9 23 9 35 0" fill="none" stroke="#0A3D6B" stroke-width="8" stroke-linecap="round"/>
-  <path d="M744 260c14 10 29 10 44 0" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/>
-  <path d="M648 319h224l84 299H566l82-299Z" fill="#fff"/>
-  <path d="m733 319 27 58 27-58 43 299h-142l45-299Z" fill="#E6F7F5"/>
-  <path d="M646 341c-49 14-99 54-122 113l85 53 60-91m203-75c52 13 102 53 126 113l-85 53-61-91" fill="#fff"/>
-  <path d="M526 454c43-34 75-23 96 10l-18 44c-37 0-62-12-78-54Zm470 0c-43-34-75-23-96 10l18 44c37 0 62-12 78-54Z" fill="#C77E58"/>
-  <path d="M728 384c-18 54-8 104 32 126m60-126c17 54 7 104-33 126" fill="none" stroke="#3ABAB0" stroke-width="13" stroke-linecap="round"/>
-  <circle cx="760" cy="519" r="13" fill="#0A3D6B"/>
-  <path d="M1012 474c0-114 81-190 177-190s177 76 177 190v145h-354V474Z" fill="#0A3D6B"/>
-  <path d="M1087 286c0-72 45-123 102-123s102 51 102 123v62h-204v-62Z" fill="#fff"/>
-  <ellipse cx="1189" cy="230" rx="78" ry="90" fill="#A96749"/>
-  <path d="M1110 218c3-73 44-117 108-117 50 0 87 31 98 82-30-10-53-31-65-54-29 31-73 48-141 52v37Z" fill="#0A3D6B"/>
-  <path d="M1154 247c10 8 20 8 30 0m20 0c10 8 20 8 30 0" fill="none" stroke="#0A3D6B" stroke-width="7" stroke-linecap="round"/>
-  <path d="M1169 288c12 9 24 9 37 0" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
-  <path d="M1092 348h194l75 281h-345l76-281Z" fill="#fff"/>
-  <path d="m1162 348 27 53 26-53 40 281h-136l43-281Z" fill="#E6F7F5"/>
-  <path d="M1091 364c-44 12-84 47-105 99l72 48 53-80m174-67c44 12 85 47 105 99l-72 48-53-80" fill="#fff"/>
-  <path d="M985 460c38-30 67-19 84 11l-17 42c-32 0-53-13-67-53Zm414 0c-38-30-67-19-84 11l17 42c32 0 53-13 67-53Z" fill="#A96749"/>
-  <path d="M1161 408c-15 47-7 91 28 111m53-111c15 47 7 91-28 111" fill="none" stroke="#3ABAB0" stroke-width="11" stroke-linecap="round"/>
-  <circle cx="1189" cy="518" r="11" fill="#0A3D6B"/>
-  <path d="M345 616h907l-92 190H438l-93-190Z" fill="#0A3D6B"/>
-  <path d="M425 616h749l-61 116H486l-61-116Z" fill="#3ABAB0"/>
-  <rect x="677" y="520" width="242" height="153" rx="18" fill="#0A3D6B"/>
-  <rect x="694" y="537" width="208" height="112" rx="9" fill="#E6F7F5"/>
-  <path d="M730 602h24l14-27 21 47 21-35 16 15h34" fill="none" stroke="#3ABAB0" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M779 673h38v28h-38z" fill="#0A3D6B"/>
-  <path d="M751 702h94v15h-94z" fill="#0A3D6B"/>
-  <path d="M526 807h555l-27 38H553z" fill="#0A3D6B"/>
-  <circle cx="1128" cy="597" r="25" fill="#E67E22"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" role="img" aria-labelledby="title desc">
+  <title id="title">Hospital consultation desk</title>
+  <desc id="desc">Two doctors in white coats and a seated patient talk across a computer at a consultation desk, surrounded by subtle medical icons and plants.</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#d8f5ef"/><stop offset="1" stop-color="#73d3c7"/></linearGradient>
+    <linearGradient id="wall" x2="0" y2="1"><stop stop-color="#39b9ae"/><stop offset="1" stop-color="#a8e8db"/></linearGradient>
+    <filter id="shadow" x="-.2" y="-.2" width="1.4" height="1.5"><feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#174b59" flood-opacity=".13"/></filter>
+  </defs>
+  <rect width="1200" height="760" rx="44" fill="url(#bg)"/>
+  <path d="M0 0h1200v470c-178 79-364 98-571 78C385 527 196 475 0 397V0Z" fill="url(#wall)"/>
+  <!-- Floating medical symbols -->
+  <g fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity=".82">
+    <circle cx="105" cy="157" r="45"/><path d="M76 159h18l11-22 15 46 14-27h18"/>
+    <rect x="1002" y="91" width="105" height="91" rx="17"/><path d="M1027 78v27m55-27v27m-55 18h55m-55 20h33"/>
+    <path d="M102 320c-28-24-56-3-48 24 7 23 48 47 48 47s41-24 48-47c8-27-20-48-48-24Z"/>
+    <path d="M1096 320c-26 0-45 18-45 41v13c0 23 19 41 45 41h7l25 20v-25c18-9 29-26 29-46 0-25-22-44-51-44Z"/>
+    <path d="M1088 360h42m-21-21v42"/>
+    <path d="M589 68c-2 33-2 51 20 59 18 7 29 24 29 46a40 40 0 1 1-80 0c0-17 10-32 24-39m-1-66v42m-20-42v26h40V68"/>
+  </g>
+  <!-- Back wall details -->
+  <rect x="197" y="91" width="189" height="177" rx="18" fill="#f5fffc" opacity=".62"/>
+  <rect x="219" y="115" width="145" height="12" rx="6" fill="#2a938e" opacity=".34"/>
+  <path d="M232 223h25v-47h25v47h25v-73h25v73h26" fill="none" stroke="#e7833b" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" opacity=".8"/>
+  <ellipse cx="605" cy="661" rx="476" ry="51" fill="#145363" opacity=".12"/>
+  <!-- Doctors seated behind desk -->
+  <!-- Left doctor -->
+  <path d="M245 469c0-104 70-166 145-166s143 62 143 166v110H245V469Z" fill="#31586b"/>
+  <path d="M319 314c0-51 31-88 72-88s72 37 72 88v43H319v-43Z" fill="#fff"/>
+  <ellipse cx="391" cy="274" rx="60" ry="72" fill="#bb795a"/>
+  <path d="M331 270c-2-55 30-94 78-94 39 0 65 25 72 62-25-9-41-24-49-40-21 25-52 37-100 40v32Z" fill="#31454f"/>
+  <path d="M361 289h5m48 0h5" stroke="#283c48" stroke-width="7" stroke-linecap="round"/><path d="M378 314q14 11 28 0" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+  <path d="M315 356h152l59 223H256l59-223Z" fill="#fff"/>
+  <path d="m367 357 24 48 24-48 29 222h-105l28-222Z" fill="#e8f5f3"/>
+  <path d="M316 377c-36 12-65 42-81 83l55 37 44-72m134-48c35 12 63 43 79 83l-57 36-42-71" fill="#fff"/>
+  <path d="M371 408c-13 36-8 70 20 86m45-86c13 36 8 70-20 86" fill="none" stroke="#46bfb4" stroke-width="9" stroke-linecap="round"/><circle cx="391" cy="500" r="9" fill="#e7833b"/>
+  <!-- Right doctor -->
+  <path d="M786 459c0-103 66-159 137-159s137 56 137 159v120H786V459Z" fill="#31586b"/>
+  <path d="M856 311c0-49 29-84 67-84s67 35 67 84v42H856v-42Z" fill="#fff"/>
+  <ellipse cx="923" cy="272" rx="56" ry="69" fill="#966348"/>
+  <path d="M868 260c0-52 29-88 73-88 38 0 62 23 71 58-24-6-42-22-51-38-18 21-44 34-93 37v31Z" fill="#35404a"/>
+  <path d="M895 285h5m43 0h5" stroke="#273a45" stroke-width="7" stroke-linecap="round"/><path d="M909 308q14 10 28 0" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+  <path d="M852 354h142l57 225H794l58-225Z" fill="#fff"/>
+  <path d="m901 355 22 48 23-48 27 224h-99l27-224Z" fill="#e8f5f3"/>
+  <path d="M850 374c-32 12-59 42-72 80l52 36 40-70m125-46c32 12 60 42 74 80l-53 36-40-70" fill="#fff"/>
+  <path d="M905 405c-12 36-7 68 18 84m41-84c11 36 6 68-18 84" fill="none" stroke="#46bfb4" stroke-width="9" stroke-linecap="round"/><circle cx="923" cy="498" r="9" fill="#e7833b"/>
+  <!-- Patient facing the doctors -->
+  <path d="M504 491c0-76 46-123 102-123s102 47 102 123v94H504v-94Z" fill="#ef8a43"/>
+  <path d="M555 387c0-38 21-64 51-64s51 26 51 64v34H555v-34Z" fill="#f8d6b9"/>
+  <ellipse cx="606" cy="357" rx="43" ry="51" fill="#d79772"/>
+  <path d="M564 354c-1-43 19-72 49-72 35 0 54 27 51 66l-9 20c-5-25-15-42-30-52-13 19-32 31-61 35Z" fill="#463c48"/>
+  <path d="M585 363h4m34 0h4" stroke="#4c3d40" stroke-width="5" stroke-linecap="round"/><path d="M592 383q14 10 28 0" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+  <!-- Desk -->
+  <path d="M150 566h900l-55 110H205l-55-110Z" fill="#f8fcfa" filter="url(#shadow)"/>
+  <path d="M183 566h834l-35 57H218l-35-57Z" fill="#e6f3ef"/>
+  <path d="M236 674h45v55h-45zm681 0h45v55h-45z" fill="#559e98"/>
+  <!-- Computer and small desk items -->
+  <rect x="513" y="448" width="184" height="121" rx="13" fill="#285a69"/>
+  <rect x="526" y="461" width="158" height="92" rx="7" fill="#dff8f1"/>
+  <path d="M544 514h21l13-27 17 42 16-30 13 15h40" fill="none" stroke="#38b6a9" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M582 569h47v23h-47z" fill="#285a69"/><path d="M563 591h85v10h-85z" fill="#285a69"/>
+  <rect x="748" y="531" width="70" height="27" rx="13" fill="#f1a159"/><circle cx="768" cy="544" r="6" fill="#fff"/><path d="M790 544h16" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+  <!-- Potted plants -->
+  <path d="M83 557h73l-10 73H93z" fill="#e7833b"/><path d="M119 557c-4-57-29-77-47-98m47 98c4-53 26-78 55-102m-55 102c2-49-8-76-27-101" fill="none" stroke="#317d72" stroke-width="10" stroke-linecap="round"/>
+  <ellipse cx="72" cy="458" rx="27" ry="12" transform="rotate(41 72 458)" fill="#3eaa8e"/><ellipse cx="174" cy="452" rx="28" ry="12" transform="rotate(-42 174 452)" fill="#3eaa8e"/><ellipse cx="92" cy="430" rx="25" ry="11" transform="rotate(50 92 430)" fill="#55bd9c"/><ellipse cx="151" cy="425" rx="25" ry="11" transform="rotate(-48 151 425)" fill="#55bd9c"/>
+  <path d="M1068 567h70l-9 68h-52z" fill="#e7833b"/><path d="M1103 568c-2-53-24-74-43-94m43 94c6-48 29-69 55-88m-55 88c0-44-8-68-25-90" fill="none" stroke="#317d72" stroke-width="9" stroke-linecap="round"/>
+  <ellipse cx="1060" cy="472" rx="25" ry="11" transform="rotate(41 1060 472)" fill="#3eaa8e"/><ellipse cx="1115" cy="468" rx="26" ry="11" transform="rotate(-42 1115 468)" fill="#3eaa8e"/><ellipse cx="1080" cy="447" rx="23" ry="10" transform="rotate(48 1080 447)" fill="#55bd9c"/>
 </svg>
